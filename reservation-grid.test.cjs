@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const g=require('./reservation-grid.js');
+assert.deepEqual(g.cells(600,70),['20','21','22']);
+assert.deepEqual(g.cells(690,50),['23','24']);
+assert.deepEqual(g.cells(600,120),['20','21','22','23','24']);
+assert.deepEqual(g.cells(600,60),['20','21','22']);
+assert.equal(g.reservedMinutes(90),120);
+assert.throws(()=>g.cells(605,60));
+assert.throws(()=>g.cells(1410,60));
+assert.throws(()=>g.dateKey(2026,2,30));
+const p=g.buildCreatePatch('abcdefghijklmnopqrst',{year:2026,month:12,day:4,time:'10:00',duration:70,name:'test'});
+assert.equal(Object.keys(p).length,4);
+assert.equal(p['occupancy/2026-12-04/20'],'abcdefghijklmnopqrst');
+assert.equal(Object.values(p).filter(x=>typeof x==='object').length,1);
+console.log('Grid unit tests passed; database rules and concurrency are not tested.');

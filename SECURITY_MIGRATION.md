@@ -21,3 +21,14 @@
 GitHub Actions 예약 작업은 별도 단계. 최소 권한 인증, Secrets, 로그 개인정보 제거, 중복 발송 방지, 발송 상한, 지연/비활성화 감시 필요. 공개 저장소에 고객정보나 서비스 계정 키를 저장하지 않는다.
 ## 상태
 설계 초안이며 운영 코드나 Firebase 규칙이 아니다. 기존 공개 규칙이 남아 있다면 실제 고객정보를 저장하지 말고 접근을 차단한다.
+
+## Revised design: preserve immediate blocking (release gate)
+The request-only prototype must not be deployed: it allows overlapping pending requests. Replace it with an atomic multi-location reservation write. Use public occupancy cells keyed by calendar date and 30-minute index, containing only an opaque reservation ID, and private bookings keyed by that ID. An authenticated customer may create only their own pending booking and its required occupancy cells. Rules must reject existing occupied cells, enforce every required cell using post-write cross-path validation, reject unrelated cells and enforce the exact service duration from a trusted catalog. A booking must not be accepted unless all required cells are written atomically. Customer cannot delete or modify occupancy. Admin cancellation/deletion must atomically release the corresponding cells; phone reservations must use the same conflict checks, including when administrator privileges bypass customer rules. Owner-only receipt access must not depend on a public UID. Existing bookings need migration before opening reservations.
+### Release gate
+- Emulator must prove two simultaneous overlapping requests cannot both succeed, including different start times and phone bookings.
+- Test incomplete cell sets, extra cells, forged duration, existing cell overwrite, cross-user reads and cancellation.
+- Do not merge the current request-only prototype or publish rules until the above is implemented and verified.
+- Existing legacy public rules remain a separate urgent risk; do not enter real customer data until protected.
+
+### 30-minute scheduling decision
+Customer and phone booking start times use :00 or :30. Preserve actual program durations and prices. Occupancy uses ceil(duration / 30) cells, so a 70-minute treatment reserves 90 minutes; the remaining 20 minutes are buffer. Existing off-grid bookings must be migrated conservatively by rounding start down and end up, without changing their actual appointment times. Verify closing time and overlap using the reserved interval. This supersedes the five-minute design; implementation and emulator validation remain pending.

@@ -1,0 +1,12 @@
+{
+  "private": true,
+  "scripts": {
+    "test:grid": "node reservation-grid.test.cjs",
+    "test:rules": "firebase emulators:exec --only database --project demo-lumian 'node --test reservation-rules.test.cjs'"
+  },
+  "devDependencies": {
+    "firebase-tools": "^14.0.0",
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0"
+  }
+}

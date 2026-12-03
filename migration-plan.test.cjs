@@ -1,0 +1,14 @@
+const assert=require('node:assert/strict');
+const plan=require('./migration-plan.cjs');
+const a='abcdefghijklmnopqrst',b='bcdefghijklmnopqrstu';
+const row={year:2027,month:1,day:4,time:'10:00',duration:60,status:'confirmed'};
+const db={bookings:{[a]:row,[b]:{...row,status:'cancelled'}},adminMemberships:{example:true}};
+const before=JSON.stringify(db),p=plan(db);
+assert.equal(p.errors.length,0);
+assert.equal(p.patch['occupancy/2027-01-04/20'],a);
+assert.equal(p.patch['bookings/'+b],undefined);
+assert.equal(JSON.stringify(db),before);
+assert.equal(plan({bookings:{[a]:row,[b]:row}}).patch,null);
+assert.equal(plan({bookings:{[a]:{...row,time:'10:15'}}}).patch,null);
+assert.equal(plan({bookings:{[a]:row},occupancy:{'2027-01-04':{'20':b}}}).patch,null);
+console.log('Migration planner tests passed');
