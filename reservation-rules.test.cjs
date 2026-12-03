@@ -30,3 +30,14 @@ test('owner receipt access and unauthorized review access',async()=>{
  await assertFails(get(ref(a,'reviewRequests')));
  await assertFails(set(ref(a,'settings/booking/openHour'),0));
 });
+
+test('legacy booking remains readable and admin can update status without grid',async()=>{
+ const id='legacy-history-test1',path='bookings/'+id;
+ await env.withSecurityRulesDisabled(async c=>{await set(ref(c.database(),path),{year:2026,month:11,day:9,time:'10:00',program:'Legacy',status:'pending',name:'Test',phone:'1'})});
+ const admin=env.authenticatedContext('admin').database(),a=env.authenticatedContext('a').database();
+ await assertFails(get(ref(a,path)));
+ await assertFails(set(ref(a,path+'/status'),'confirmed'));
+ await assertSucceeds(set(ref(admin,path+'/status'),'confirmed'));
+ await assertSucceeds(set(ref(admin,path+'/status'),'cancelled'));
+ await assertFails(update(ref(admin,path),{name:'Changed',status:'cancelled'}));
+});
