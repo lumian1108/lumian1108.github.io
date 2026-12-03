@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>루미안 관리자 로그인 테스트</title>
+<style>
+:root{color-scheme:dark;background:#10271e;color:#fff5e5;font:1rem/1.6 system-ui,sans-serif}
+body{margin:0;padding:1.25rem}
+main{margin:5vh auto;max-width:30rem;background:#163023;border:1px solid #cfb58370;border-radius:1rem;padding:1.5rem}
+h1{font-size:1.6rem;color:#f0d6a4}
+label,input,button{display:block;width:100%;box-sizing:border-box;font:inherit}
+input,button{padding:.7rem;border:1px solid #cfb583;border-radius:.45rem;margin-bottom:1rem}
+button{background:#cfb583;color:#10271e;font-weight:700}
+button:disabled{opacity:.5}
+.hidden{display:none}
+</style>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
+<script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyAL5Q-dAKzI8961lcUjMXM9UV1_IFywY2w",
+            authDomain: "lumian-booking.firebaseapp.com",
+            databaseURL: "https://lumian-booking-default-rtdb.firebaseio.com",
+            projectId: "lumian-booking",
+            storageBucket: "lumian-booking.firebasestorage.app",
+            messagingSenderId: "326384208087",
+            appId: "1:326384208087:web:24d696f92773c98251c892",
+            measurementId: "G-ZKP4VRX43"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+</script>
+<main>
+<h1>루미안 관리자 로그인 테스트</h1>
+<section id="loginSection">
+<p>Firebase에 만든 관리자 이메일과 비밀번호를 입력하세요. 예약은 이 화면에 표시되지 않습니다.</p>
+<form id="adminLoginForm">
+<label for="adminEmail">이메일</label>
+<input id="adminEmail" type="email" autocomplete="username" required>
+<label for="adminPw">비밀번호</label>
+<input id="adminPw" type="password" autocomplete="current-password" required>
+<button id="adminLoginButton" type="submit" disabled>관리자 계정 확인</button>
+<p id="adminLoginMessage" role="status">로그인 상태를 확인하는 중입니다.</p>
+</form>
+</section>
+<section id="dashboardSection" class="hidden">
+<h2>관리자 권한 확인 성공</h2>
+<p>이 이메일 계정으로 루미안 관리자 권한을 확인했어요.</p>
+<button type="button" onclick="logout()">로그아웃</button>
+</section>
+</main>
+<script>
+// The access check shares the dashboard's login code without loading customer data.
+function showAdminView() {}
+function loadBookings() {}
+function loadBookingSettings() {}
+</script>
+<script src="admin-auth.js"></script>
+</html>
