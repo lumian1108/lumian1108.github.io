@@ -1,9 +1,10 @@
 /* Shared reservation grid helpers. No database permissions are granted by this module. */
 (function(root){
 'use strict';
+function reservedMinutes(duration){ return (Math.floor(duration/30)+1)*30; }
 function cells(start,duration){
- if(!Number.isInteger(start)||start<0||start%30!==0||!Number.isInteger(duration)||duration<1||duration>120||start+Math.ceil(duration/30)*30>1440)throw new Error('invalid-reservation-grid');
- return Array.from({length:Math.ceil(duration/30)},(_,i)=>String(start/30+i));
+ if(!Number.isInteger(start)||start<0||start%30!==0||!Number.isInteger(duration)||duration<1||duration>120||start+reservedMinutes(duration)>1440)throw new Error('invalid-reservation-grid');
+ return Array.from({length:reservedMinutes(duration)/30},(_,i)=>String(start/30+i));
 }
 function dateKey(year,month,day){
  const d=new Date(Date.UTC(year,month-1,day));
@@ -18,6 +19,6 @@ function buildCreatePatch(id,booking){
  for(const cell of cells(start,booking.duration))patch['occupancy/'+date+'/'+cell]=id;
  return patch;
 }
-const api={cells,dateKey,buildCreatePatch};
+const api={cells,dateKey,buildCreatePatch,reservedMinutes};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.LumianGrid=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
