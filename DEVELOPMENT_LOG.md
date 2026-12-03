@@ -8,3 +8,10 @@
 - 기존 개발 문서가 없어 `AGENTS.md`, `PROJECT_CONTEXT.md`, `ROADMAP.md`, `DEVELOPMENT_LOG.md`를 추가했다. 앱 코드와 데이터는 변경 대상에서 제외했다.
 - 운영자가 카카오톡 채널 개설 전이라고 확인했다. 채널 개설·인증 및 Firebase 권한 점검을 선행 작업으로 기록했다. 발송 코드는 미구현 상태다.
 - 검증 범위는 GitHub 이력, 소스 및 HTTP 응답 확인이다. 운영 Firebase 규칙, 실데이터 쓰기, 알림톡 실발송, iPhone Safari와 PWA 동작은 검증 대기 중이다.
+
+## 2026-12-03 · Firebase 관리자 로그인 전환 준비
+
+- `feature/firebase-admin-auth`에서 고정 비밀번호 확인을 Firebase 이메일/비밀번호 로그인과 `adminAccess/<UID>` 권한 확인으로 교체했다. 로그아웃과 권한 회수 시 관리자 화면을 닫고 페이지를 다시 로드한다.
+- [Firebase 관리자 인증 전환](FIREBASE_AUTH_ROLLOUT.md)에 관리자 계정 등록, 규칙 병합, 예약 데이터 전환 순서를 기록했다.
+- 고객 앱의 온라인 예약과 담당자 전화 예약은 같은 예약 경로에서 겹침을 방지한다. 기존 예약이 중단되지 않도록 운영 규칙 및 Pages 기본 브랜치 반영은 전환 검증 이후로 남겼다.
+- Node 문법 검사, 관리자 HTML의 DOM ID 중복 검사, 모의 Firebase 로그인·권한 거부·권한 회수·로그아웃 검증을 통과했다. 실제 Firebase 계정, 보안 규칙, Safari 동작은 검증 대기 중이다.
