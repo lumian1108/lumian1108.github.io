@@ -5,6 +5,24 @@
     const loginButton = document.getElementById('adminLoginButton');
     const message = document.getElementById('adminLoginMessage');
     const dashboard = document.getElementById('dashboardSection');
+    const email = document.getElementById('adminEmail');
+    const emailSetup = document.getElementById('adminEmailSetup');
+    const passwordForm = document.getElementById('adminPasswordChange');
+    const accountKey = 'lumian.admin.email';
+    let rememberedEmail = '';
+    try { rememberedEmail = localStorage.getItem(accountKey) || ''; } catch {}
+    if (emailSetup) {
+        emailSetup.hidden = Boolean(rememberedEmail);
+        email.required = !rememberedEmail;
+        document.getElementById('adminChangeAccount').onclick = () => {
+            rememberedEmail = '';
+            try { localStorage.removeItem(accountKey); } catch {}
+            emailSetup.hidden = false;
+            email.required = true;
+            email.focus();
+        };
+    }
+
     let stopWatchingAccess;
     let dashboardOpened = false;
     let signedOutMessage = '';
@@ -37,18 +55,45 @@
             // Use session storage for administrator sign-in.
             await auth.setPersistence(firebase.auth.Auth.Persistence.SESSION);
             await auth.signInWithEmailAndPassword(
-                document.getElementById('adminEmail').value.trim(),
+                rememberedEmail || email.value.trim(),
                 password.value
             );
         } catch (error) {
             loginButton.disabled = false;
             message.textContent = error.code === 'auth/network-request-failed'
                 ? '인터넷 연결을 확인하고 다시 시도해 주세요.'
-                : '로그인할 수 없습니다. 이메일과 비밀번호를 확인해 주세요.';
+                : '로그인할 수 없습니다. 비밀번호를 확인하거나 계정 다시 연결을 눌러 주세요.';
         } finally {
             password.value = '';
         }
     });
+
+    if (passwordForm) {
+        const current = document.getElementById('adminCurrentPassword');
+        const next = document.getElementById('adminNewPassword');
+        const status = document.getElementById('adminPasswordStatus');
+        const submit = passwordForm.querySelector('[type=submit]');
+        passwordForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            const user = auth.currentUser;
+            if (!dashboardOpened || !user?.email || submit.disabled) return;
+            submit.disabled = true;
+            status.textContent = '비밀번호를 바꾸는 중입니다.';
+            try {
+                const credential = firebase.auth.EmailAuthProvider.credential(user.email, current.value);
+                await user.reauthenticateWithCredential(credential);
+                await user.updatePassword(next.value);
+                status.textContent = '비밀번호를 바꿨습니다. 다음 로그인부터 새 비밀번호를 입력하세요.';
+            } catch (error) {
+                status.textContent = error.code === 'auth/weak-password'
+                    ? '더 긴 새 비밀번호를 입력해 주세요.'
+                    : '비밀번호를 바꾸지 못했습니다. 현재 비밀번호를 확인해 주세요.';
+            } finally {
+                passwordForm.reset();
+                submit.disabled = false;
+            }
+        });
+    }
 
     auth.onAuthStateChanged(user => {
         stopWatchingAccess?.();
@@ -83,6 +128,9 @@
             }
             if (dashboardOpened) return;
             dashboardOpened = true;
+            if (emailSetup && user.email && user.providerData.some(provider => provider.providerId === 'password')) {
+                try { localStorage.setItem(accountKey, user.email); } catch {}
+            }
             document.getElementById('loginSection').classList.add('hidden');
             dashboard.classList.remove('hidden');
             showAdminView('calendar');

@@ -35,19 +35,35 @@ button:disabled{opacity:.5}
 <main>
 <h1>루미안 관리자 로그인 테스트</h1>
 <section id="loginSection">
-<p>Firebase에 만든 관리자 이메일과 비밀번호를 입력하세요. 예약은 이 화면에 표시되지 않습니다.</p>
+<p>관리자 비밀번호를 입력하세요. 이 브라우저에서 처음이면 만든 계정의 이메일도 한 번 입력해 주세요.</p>
 <form id="adminLoginForm">
+<label for="adminUsername">아이디</label>
+<input id="adminUsername" value="lumian" readonly>
+<div id="adminEmailSetup">
 <label for="adminEmail">이메일</label>
 <input id="adminEmail" type="email" autocomplete="username" required>
+</div>
 <label for="adminPw">비밀번호</label>
 <input id="adminPw" type="password" autocomplete="current-password" required>
 <button id="adminLoginButton" type="submit" disabled>관리자 계정 확인</button>
 <p id="adminLoginMessage" role="status">로그인 상태를 확인하는 중입니다.</p>
 </form>
+<button id="adminChangeAccount" type="button">계정 다시 연결</button>
 </section>
 <section id="dashboardSection" class="hidden">
 <h2>관리자 권한 확인 성공</h2>
 <p>이 이메일 계정으로 루미안 관리자 권한을 확인했어요.</p>
+<details>
+<summary>비밀번호 바꾸기</summary>
+<form id="adminPasswordChange">
+<label for="adminCurrentPassword">현재 비밀번호</label>
+<input id="adminCurrentPassword" type="password" autocomplete="current-password" required>
+<label for="adminNewPassword">새 비밀번호 (8자 이상)</label>
+<input id="adminNewPassword" type="password" autocomplete="new-password" minlength="8" required>
+<button type="submit">새 비밀번호 저장</button>
+<p id="adminPasswordStatus" role="status"></p>
+</form>
+</details>
 <button type="button" onclick="logout()">로그아웃</button>
 </section>
 </main>
