@@ -808,27 +808,19 @@
         }
 
         // 예약 승인
-        function approveBooking(key) {
-            database.ref('bookings/' + key).update({
-                status: 'confirmed'
-            });
-        }
-
-        // 예약 거절/취소
-        function rejectBooking(key) {
-            if (confirm("이 예약을 취소/거절하시겠습니까? (취소 시 달력에서 타 손님이 선택 가능해집니다)")) {
-                database.ref('bookings/' + key).update({
-                    status: 'cancelled'
-                });
+        async function changeBookingStatus(key,status){
+            const b=allBookings[key];if(!b)return;
+            const patch={};
+            patch['bookings/'+key]=status==='missing'?null:{...b,status};
+            if(b.ownerUid)patch['bookingReceipts/'+b.ownerUid+'/'+key+'/status']=status;
+            if(status!=='confirmed'&&b.gridDate&&Number.isInteger(b.gridStart)&&b.status!=='cancelled'){
+                for(const cell of LumianGrid.cells(b.gridStart,b.duration))patch['occupancy/'+b.gridDate+'/'+cell]=null;
             }
+            try{await database.ref().update(patch);}catch(e){alert('예약 변경 실패. 목록을 새로고침하고 다시 시도해 주세요.');}
         }
-
-        // 예약 기록 영구 삭제 (새로 추가된 기능!)
-        function deleteBooking(key) {
-            if (confirm("이 예약 기록을 목록에서 완전히 지우시겠습니까? (복구 불가능)")) {
-                database.ref('bookings/' + key).remove();
-            }
-        }
+        function approveBooking(key){if(allBookings[key]?.status==='pending')return changeBookingStatus(key,'confirmed');}
+        function rejectBooking(key){if(confirm('이 예약을 취소/거절하시겠습니까?'))return changeBookingStatus(key,'cancelled');}
+        function deleteBooking(key){if(confirm('이 예약 기록을 완전히 지우시겠습니까? (복구 불가능)'))return changeBookingStatus(key,'missing');}
     </script>
 <script>
 let reviewAdminLoaded=false,reviewPending={},reviewPublic={};
@@ -852,7 +844,7 @@ for(const [i,s] of manualServices.entries()){const o=document.createElement('opt
 function mbPreview(){const s=manualServices[Number(mb('mbProgram').value)],start=mbMinutes(mb('mbTime').value);if(!s||!Number.isFinite(start)){mb('mbEnd').textContent='';return}const end=start+s[1];mb('mbEnd').textContent='관리 '+s[1]+'분 · 종료 예정 '+String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0')}
 function openManualBooking(){if(mb('dashboardSection').classList.contains('hidden'))return;toggleAdminMenu(false);const d=mb('manualBookingDialog');if(d.open)return;mb('manualBookingForm').reset();mb('mbDate').value=getLocalDateKey();mb('mbDate').min=getLocalDateKey();mb('mbMessage').textContent='';mbPreview();d.showModal()}
 mb('mbTime').addEventListener('input',mbPreview);mb('mbProgram').addEventListener('change',mbPreview);
-mb('manualBookingForm').addEventListener('submit',async e=>{e.preventDefault();const name=mb('mbName').value.trim(),phone=mb('mbPhone').value.trim(),date=mb('mbDate').value,time=mb('mbTime').value,s=manualServices[Number(mb('mbProgram').value)],start=mbMinutes(time),msg=mb('mbMessage'),save=mb('mbSave');if(!name||phone.replace(/\D/g,'').length<8||!s||!date||date<getLocalDateKey()||!Number.isFinite(start)||start%30!==0||start+LumianGrid.reservedMinutes(s[1])>1440){msg.textContent='성함, 연락처, 날짜 및 시간을 확인해 주세요.';return}const [year,month,day]=date.split('-').map(Number);save.disabled=true;try{const settings=(await database.ref('settings/booking').get()).val()||{},weekday=new Date(year,month-1,day).getDay(),opening=Number(settings.openHour??9)*60,closing=Number(weekday===3?settings.wednesdayCloseHour??17:settings.closeHour??20)*60;if((start<opening||start+LumianGrid.reservedMinutes(s[1])>closing||(Array.isArray(settings.closedDates)&&settings.closedDates.includes(date)))&&!confirm('운영시간 외 또는 지정 휴무일입니다. 전화 예약을 등록하시겠습니까?'))return;const b={year,month,day,time,duration:s[1],name,phone,program:s[0]+' | '+s[1]+'분 | '+s[2].toLocaleString('ko-KR')+'원',status:'confirmed',source:'phone',createdAt:new Date().toISOString()};const ref=database.ref('bookings'),key=ref.push().key;const result=await ref.transaction(current=>{const rows=current||{};if(Object.values(rows).some(x=>x&&(!x.status||['pending','confirmed'].includes(x.status))&&Number(x.year)===year&&Number(x.month)===month&&Number(x.day)===day&&start<(Math.floor((mbMinutes(x.time)+mbDuration(x))/30)+1)*30&&Math.floor(mbMinutes(x.time)/30)*30<start+LumianGrid.reservedMinutes(s[1])))return;rows[key]=b;return rows},undefined,false);if(!result.committed){msg.textContent='이미 예약된 관리 시간과 겹칩니다. 다른 시간을 선택해 주세요.';return}mb('manualBookingDialog').close();showAdminView('home');alert('전화 예약이 확정되었습니다.')}catch(err){msg.textContent='예약 저장 실패. 연결 및 접근 권한을 확인해 주세요.'}finally{save.disabled=false}});
+mb('manualBookingForm').addEventListener('submit',async e=>{e.preventDefault();const name=mb('mbName').value.trim(),phone=mb('mbPhone').value.trim(),date=mb('mbDate').value,time=mb('mbTime').value,s=manualServices[Number(mb('mbProgram').value)],start=mbMinutes(time),msg=mb('mbMessage'),save=mb('mbSave');if(!name||phone.replace(/\D/g,'').length<8||!s||!date||date<getLocalDateKey()||!Number.isFinite(start)||start%30!==0||start+LumianGrid.reservedMinutes(s[1])>1440){msg.textContent='성함, 연락처, 날짜 및 시간을 확인해 주세요.';return}const [year,month,day]=date.split('-').map(Number);save.disabled=true;try{const settings=(await database.ref('settings/booking').get()).val()||{},weekday=new Date(year,month-1,day).getDay(),opening=Number(settings.openHour??9)*60,closing=Number(weekday===3?settings.wednesdayCloseHour??17:settings.closeHour??20)*60;if((start<opening||start+LumianGrid.reservedMinutes(s[1])>closing||(Array.isArray(settings.closedDates)&&settings.closedDates.includes(date)))&&!confirm('운영시간 외 또는 지정 휴무일입니다. 전화 예약을 등록하시겠습니까?'))return;const b={year,month,day,time,duration:s[1],name,phone,program:s[0]+' | '+s[1]+'분 | '+s[2].toLocaleString('ko-KR')+'원',status:'confirmed',source:'phone',createdAt:new Date().toISOString()};const key=database.ref('bookings').push().key;const patch=LumianGrid.buildCreatePatch(key,b);await database.ref().update(patch);mb('manualBookingDialog').close();showAdminView('home');alert('전화 예약이 확정되었습니다.')}catch(err){msg.textContent='예약 저장 실패. 연결 및 접근 권한을 확인해 주세요.'}finally{save.disabled=false}});
 </script><style>#adminCalendarGrid button{min-height:76px;padding:7px 2px;gap:5px}#adminCalendarGrid .calendar-count{font-size:12px;font-weight:700;color:#cfb583}#calendarDayDialog{position:fixed;inset:0;margin:auto;width:calc(100% - 28px);max-width:520px;max-height:85dvh;overflow:auto;background:#163023;color:#eee4d3;border:1px solid #cfb58355;border-radius:20px;padding:20px}#calendarDayDialog::backdrop{background:#000a;backdrop-filter:blur(4px)}</style><dialog id="calendarDayDialog"><header class="flex justify-between items-center mb-4"><h2 id="calendarDayTitle" class="text-lg font-bold text-gold"></h2><button type="button" onclick="this.closest('dialog').close()" aria-label="닫기" class="text-2xl">×</button></header><p id="calendarDaySummary" class="text-xs mb-3"></p><div id="calendarDayRows"></div><button type="button" id="calendarAddPhone" onclick="calendarPhoneBooking()" class="w-full bg-gold text-[#163023] font-bold rounded-xl p-3 mt-4">+ 선택 날짜 전화 예약 등록</button><button type="button" onclick="calendarManageDay()" class="w-full border border-gold/30 rounded-xl p-3 mt-2 text-sm">예약 승인 · 취소 관리</button></dialog><script>
 function renderCalendarDay(){const date=selectedCalendarDate;if(!date)return;document.getElementById('calendarDayTitle').textContent=new Date(date+'T00:00:00').toLocaleDateString('ko-KR',{month:'long',day:'numeric',weekday:'long'});const rows=Object.values(allBookings||{}).filter(b=>b&&b.year+'-'+String(b.month).padStart(2,'0')+'-'+String(b.day).padStart(2,'0')===date).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||''),'en',{numeric:true}));document.getElementById('calendarDaySummary').textContent='확정 '+rows.filter(b=>!b.status||b.status==='confirmed').length+'건 · 대기 '+rows.filter(b=>b.status==='pending').length+'건 · 취소 '+rows.filter(b=>b.status==='cancelled').length+'건';const list=document.getElementById('calendarDayRows');list.replaceChildren();for(const b of rows){const row=document.createElement('div');row.className='bg-[#10271e] rounded-xl p-3 mb-2';const h=document.createElement('p');h.className='text-sm font-bold text-gold';const start=mbMinutes(b.time),end=start+mbDuration(b);h.textContent=(b.time||'시간 미정')+(Number.isFinite(end)?' – '+String(Math.floor(end/60)).padStart(2,'0')+':'+String(end%60).padStart(2,'0'):'')+' · '+(b.name||'고객');const p=document.createElement('p');p.className='text-xs mt-2';p.textContent=String(b.program||'');const status=document.createElement('p');status.className='text-xs mt-2';status.textContent=({pending:'승인 대기',confirmed:'예약 확정',cancelled:'취소'})[b.status]||(!b.status?'예약 확정':b.status);if(b.source==='phone')status.textContent+=' · 전화 예약';row.append(h,p,status);list.append(row)}if(!rows.length)list.textContent='등록된 예약이 없습니다.';document.getElementById('calendarAddPhone').disabled=date<getLocalDateKey()}
 function calendarPhoneBooking(){const date=selectedCalendarDate;document.getElementById('calendarDayDialog').close();openManualBooking();document.getElementById('mbDate').value=date;}
