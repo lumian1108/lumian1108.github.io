@@ -1,0 +1,78 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "adminAccess": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": false
+      }
+    },
+    "settings": {
+      "booking": {
+        ".read": true,
+        ".write": "auth != null && root.child('adminAccess').child(auth.uid).val() === true"
+      }
+    },
+    "adminPayments": {
+      ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('adminAccess').child(auth.uid).val() === true"
+    },
+    "adminMemberships": {
+      ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true",
+      ".write": "auth != null && root.child('adminAccess').child(auth.uid).val() === true"
+    },
+    "publishedReviews": {
+      ".read": true,
+      ".write": "auth != null && root.child('adminAccess').child(auth.uid).val() === true"
+    },
+    "reviewRequests": {
+      ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "auth != null && root.child('adminAccess').child(auth.uid).val() === true || (auth != null && !data.exists() && newData.exists() && newData.child('ownerUid').val() === auth.uid)",
+        ".validate": "newData.hasChildren(['ownerUid','nickname','text','stars','program','consent','createdAt'])",
+        "ownerUid": {
+          ".validate": "newData.isString()"
+        },
+        "nickname": {
+          ".validate": "newData.isString() && newData.val().length <= 20"
+        },
+        "text": {
+          ".validate": "newData.isString() && newData.val().length <= 500"
+        },
+        "stars": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 5 && newData.val() % 1 === 0"
+        },
+        "program": {
+          ".validate": "newData.isString() && newData.val().length <= 100"
+        },
+        "consent": {
+          ".validate": "newData.val() === true"
+        },
+        "createdAt": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "bookings": {
+      ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true",
+      "$id": {
+        ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true || (auth != null && data.child('ownerUid').val() === auth.uid)",
+        ".write": false
+      }
+    },
+    "occupancy": {
+      ".read": true,
+      ".write": false
+    },
+    "bookingReceipts": {
+      "$uid": {
+        ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true || (auth != null && auth.uid === $uid)",
+        ".write": false
+      }
+    }
+  }
+}
