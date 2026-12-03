@@ -910,6 +910,7 @@ function filterServices(filter) {
                 const ref = customerDatabase.ref('bookingRequests/'+user.uid).push();
                 await ref.set(booking);
                 rememberLumianBooking(ref.key,booking);
+                connectCustomerReceipts().catch(()=>{});
                 closeModal('bookingModal');
                 showAlert('신청 접수','예약 요청이 접수되었습니다. 관리자 확인 후 최종 확정됩니다.');
                 for (const id of ['custName','custPhone','programSelect']) document.getElementById(id).value='';
@@ -959,8 +960,28 @@ async function installLumian(){dismissLumianOffer();if(lumianInstallPrompt){cons
 <script>
 function lumianReceipts(){try{const a=JSON.parse(localStorage.getItem('lumianReceiptsV1')||'[]');return Array.isArray(a)?a:[]}catch(e){return []}}
 function rememberLumianBooking(key,b){try{const a=lumianReceipts();a.unshift({key,year:b.year,month:b.month,day:b.day,time:b.time,program:b.program,status:'pending'});localStorage.setItem('lumianReceiptsV1',JSON.stringify(a.slice(0,30)));return true}catch(e){return false}}
-function syncLumianReceiptStatuses(data){try{const a=lumianReceipts();if(!a.length)return;for(const b of a){const live=Object.prototype.hasOwnProperty.call(data,b.key)?data[b.key]:null;b.status=live?(live.status||'pending'):'missing';if(live){for(const field of ['year','month','day','time','program'])if(live[field]!=null)b[field]=live[field];}}localStorage.setItem('lumianReceiptsV1',JSON.stringify(a));if(document.getElementById('lumianMyBookings')?.open)openLumianBookings();}catch(e){}}
-function openLumianBookings(){const d=document.getElementById('lumianMyBookings'),list=document.getElementById('lumianBookingList');list.replaceChildren();const a=lumianReceipts();if(!a.length){const p=document.createElement('p');p.textContent='이 브라우저에 저장된 예약이 없습니다. 기존 예약은 매장에 문의해 주세요.';p.style.cssText='padding:24px 8px;text-align:center;color:#bac8be;font-size:14px';list.append(p)}else a.forEach(b=>{const card=document.createElement('div');card.style.cssText='border:1px solid #cfb58333;border-radius:12px;padding:15px;margin-bottom:10px';for(const [value,style] of [[b.year+'년 '+Number(b.month)+'월 '+b.day+'일 '+b.time,'color:#cfb583;font-size:14px;font-weight:600'],[b.program,'font-size:16px;margin:8px 0'],[({pending:'승인 대기',confirmed:'예약 확정',cancelled:'예약 취소',canceled:'예약 취소',completed:'관리 완료',missing:'예약 정보 확인 필요'})[b.status]||'승인 여부 확인 중','font-size:13px;font-weight:600;color:'+(b.status==='confirmed'?'#a9e4b7':'#cfb583')]]){const p=document.createElement('p');p.textContent=value;p.style.cssText=style;card.append(p)}list.append(card)});if(!d.open)d.showModal()}
+let receiptListener = null;
+async function connectCustomerReceipts() {
+    const user = await ensureCustomerAuth();
+    if (receiptListener) return;
+    const ref = customerDatabase.ref('bookingReceipts/'+user.uid);
+    receiptListener = ref;
+    ref.on('value', snapshot => {
+        try {
+            const data = snapshot.val() || {};
+            const receipts = lumianReceipts();
+            for (const b of receipts) {
+                const live = data[b.key];
+                if (!live) continue;
+                if (['pending','confirmed','cancelled','missing'].includes(live.status)) b.status = live.status;
+                for (const field of ['year','month','day','time','program']) if (live[field] != null) b[field] = live[field];
+            }
+            localStorage.setItem('lumianReceiptsV1', JSON.stringify(receipts));
+            if (document.getElementById('lumianMyBookings')?.open) openLumianBookings();
+        } catch(e) { console.warn('Receipt display unavailable'); }
+    }, () => { receiptListener = null; });
+}
+function openLumianBookings(){if(!receiptListener)connectCustomerReceipts().catch(()=>{});const d=document.getElementById('lumianMyBookings'),list=document.getElementById('lumianBookingList');list.replaceChildren();const a=lumianReceipts();if(!a.length){const p=document.createElement('p');p.textContent='이 브라우저에 저장된 예약이 없습니다. 기존 예약은 매장에 문의해 주세요.';p.style.cssText='padding:24px 8px;text-align:center;color:#bac8be;font-size:14px';list.append(p)}else a.forEach(b=>{const card=document.createElement('div');card.style.cssText='border:1px solid #cfb58333;border-radius:12px;padding:15px;margin-bottom:10px';for(const [value,style] of [[b.year+'년 '+Number(b.month)+'월 '+b.day+'일 '+b.time,'color:#cfb583;font-size:14px;font-weight:600'],[b.program,'font-size:16px;margin:8px 0'],[({pending:'승인 대기',confirmed:'예약 확정',cancelled:'예약 취소',canceled:'예약 취소',completed:'관리 완료',missing:'예약 정보 확인 필요'})[b.status]||'승인 여부 확인 중','font-size:13px;font-weight:600;color:'+(b.status==='confirmed'?'#a9e4b7':'#cfb583')]]){const p=document.createElement('p');p.textContent=value;p.style.cssText=style;card.append(p)}list.append(card)});if(!d.open)d.showModal()}
 </script><style>
 .care-finder-entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid #cfb58366;border-radius:12px;padding:16px 12px;margin-top:16px;background:#1c362a;color:#cfb583}.care-finder-entry>span{flex:1}.care-finder-entry small,.care-finder-entry strong,.care-finder-entry span span{display:block}.care-finder-entry small{font-size:9px;letter-spacing:1.5px}.care-finder-entry strong{font-size:16px;color:#eee4d3;margin:5px 0}.care-finder-entry span span{font-size:11px;color:#bac8be}
 #careFinder{position:fixed;inset:0;margin:auto;width:calc(100% - 32px);max-width:400px;max-height:85dvh;overflow:auto;overscroll-behavior:contain;border:1px solid #cfb58366;border-radius:24px;background:#163023;color:#eee4d3;padding:22px}#careFinder::backdrop{background:#0009;backdrop-filter:blur(4px)}.cf-option{display:flex;align-items:center;gap:10px;border:1px solid #cfb58344;border-radius:10px;padding:12px;margin:8px 0;font-size:14px;cursor:pointer}.cf-option:has(input:checked){background:#cfb58322;border-color:#cfb583}.cf-option input{accent-color:#cfb583;width:18px;height:18px}.cf-primary{width:100%;padding:13px;background:#cfb583;color:#10271e;border-radius:10px;font-weight:600;margin-top:12px}.cf-primary:disabled{opacity:.4}.cf-result{border:1px solid #cfb58344;border-radius:12px;padding:13px;margin:12px 0}.cf-result img{width:64px;height:80px;object-fit:contain;border-radius:6px}.cf-result button{padding:10px;border:1px solid #cfb58366;border-radius:8px;color:#cfb583;font-size:13px;flex:1}
