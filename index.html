@@ -349,20 +349,20 @@ body{background:#10271e}.premium-main{color:#eee4d3}.premium-hero{padding:26px 0
             if (currentStep === 2) renderTimeSlots();
         });
 
-        database.ref('bookings').on('value', (snapshot) => {
+        let availabilityReady = false;
+        database.ref('availability').on('value', (snapshot) => {
             bookedTimesMap = {};
-            const data = snapshot.val();
-            syncLumianReceiptStatuses(data || {});
-            if (data) {
-                Object.values(data).forEach(booking => {
-                    // 승인된 예약(confirmed) 또는 대기중인 예약(pending) 모두 시간을 블록
-                    if (!booking.status || booking.status === 'confirmed' || booking.status === 'pending') {
-                        const dateKey = `${booking.year}-${booking.month}-${booking.day}`;
-                        if (!bookedTimesMap[dateKey]) bookedTimesMap[dateKey] = [];
-                        bookedTimesMap[dateKey].push(booking);
-                    }
-                });
+            const data = snapshot.val() || {};
+            for (const slot of Object.values(data)) {
+                if (!slot || !Number.isInteger(slot.year) || !Number.isInteger(slot.month) || !Number.isInteger(slot.day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) || !Number.isInteger(slot.duration) || slot.duration <= 0 || slot.duration > 1440) continue;
+                const dateKey = `${slot.year}-${slot.month}-${slot.day}`;
+                (bookedTimesMap[dateKey] ||= []).push({time:slot.time,duration:slot.duration});
             }
+            availabilityReady = true;
+            if (currentStep === 2) renderTimeSlots();
+        }, () => {
+            availabilityReady = false;
+            bookedTimesMap = {};
             if (currentStep === 2) renderTimeSlots();
         });
 
@@ -843,6 +843,10 @@ function filterServices(filter) {
         function renderTimeSlots() {
             const timeSlots = document.getElementById('timeSlots');
             timeSlots.innerHTML = '';
+            if (!availabilityReady) {
+                timeSlots.textContent = '예약 가능 시간을 확인할 수 없습니다. 잠시 후 다시 시도해 주세요.';
+                return;
+            }
             const duration = getDurationFromProgram(document.getElementById('programSelect').value);
             if (!duration) {
                 timeSlots.innerHTML = '<p class="col-span-3 text-center text-xs text-gray-400 py-5">프로그램을 먼저 선택하시면 소요 시간에 맞춰 예약 가능한 시간이 표시됩니다.</p>';
@@ -886,6 +890,9 @@ function filterServices(filter) {
         }
 
         function submitBooking() {
+            // Migration branch: prevent legacy whole-collection writes until secure submission is implemented.
+            showAlert('예약 준비 중', '안전한 예약 시스템을 준비하고 있습니다.');
+            return;
             const name = document.getElementById('custName').value.trim();
             const phone = document.getElementById('custPhone').value.trim();
             const program = document.getElementById('programSelect').value;
