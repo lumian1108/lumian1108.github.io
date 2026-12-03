@@ -809,14 +809,18 @@
 
         // 예약 승인
         async function changeBookingStatus(key,status){
-            const b=allBookings[key];if(!b)return;
-            const patch={};
-            patch['bookings/'+key]=status==='missing'?null:{...b,status};
-            if(b.ownerUid)patch['bookingReceipts/'+b.ownerUid+'/'+key+'/status']=status;
-            if(status!=='confirmed'&&b.gridDate&&Number.isInteger(b.gridStart)&&b.status!=='cancelled'){
-                for(const cell of LumianGrid.cells(b.gridStart,b.duration))patch['occupancy/'+b.gridDate+'/'+cell]=null;
-            }
-            try{await database.ref().update(patch);}catch(e){alert('예약 변경 실패. 목록을 새로고침하고 다시 시도해 주세요.');}
+            try{
+                const b=(await database.ref('bookings/'+key).once('value')).val();if(!b)return;
+                if(status==='confirmed'&&b.status!=='pending')return;
+                const patch={};
+                patch['bookings/'+key+(status==='missing'?'':'/status')]=status==='missing'?null:status;
+                if(b.ownerUid)patch['bookingReceipts/'+b.ownerUid+'/'+key+'/status']=status;
+                if(status!=='confirmed'&&b.gridDate&&Number.isInteger(b.gridStart)&&b.status!=='cancelled'){
+                    const occupied=(await database.ref('occupancy/'+b.gridDate).once('value')).val()||{};
+                    for(const cell of LumianGrid.cells(b.gridStart,b.duration))if(occupied[cell]===key)patch['occupancy/'+b.gridDate+'/'+cell]=null;
+                }
+                await database.ref().update(patch);
+            }catch(e){alert('예약 변경 실패. 목록을 새로고침하고 다시 시도해 주세요.');}
         }
         function approveBooking(key){if(allBookings[key]?.status==='pending')return changeBookingStatus(key,'confirmed');}
         function rejectBooking(key){if(confirm('이 예약을 취소/거절하시겠습니까?'))return changeBookingStatus(key,'cancelled');}
