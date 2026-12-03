@@ -351,21 +351,17 @@ body{background:#10271e}.premium-main{color:#eee4d3}.premium-hero{padding:26px 0
         });
 
         let availabilityReady = false;
-        database.ref('availability').on('value', (snapshot) => {
-            bookedTimesMap = {};
-            const data = snapshot.val() || {};
-            for (const slot of Object.values(data)) {
-                if (!slot || !Number.isInteger(slot.year) || !Number.isInteger(slot.month) || !Number.isInteger(slot.day) || !/^([01]\d|2[0-3]):[0-5]\d$/.test(slot.time) || !Number.isInteger(slot.duration) || slot.duration <= 0 || slot.duration > 1440) continue;
-                const dateKey = `${slot.year}-${slot.month}-${slot.day}`;
-                (bookedTimesMap[dateKey] ||= []).push({time:slot.time,duration:slot.duration});
-            }
+        let occupiedCells = {};
+        database.ref('occupancy').on('value', snapshot => {
+            occupiedCells = snapshot.val() || {};
             availabilityReady = true;
-            if (currentStep === 2) renderTimeSlots();
-        }, () => {
-            availabilityReady = false;
-            bookedTimesMap = {};
-            if (currentStep === 2) renderTimeSlots();
-        });
+            if(currentStep===2)renderTimeSlots();
+        },()=>{availabilityReady=false;occupiedCells={};if(currentStep===2)renderTimeSlots();});
+        function gridConflict(year,month,day,time,duration){
+            try { const date=LumianGrid.dateKey(Number(year),Number(month),Number(day));
+                return LumianGrid.cells(toMinutes(time),duration).some(cell=>Boolean(occupiedCells[date]?.[cell]));
+            } catch(e){return true;}
+        }
 
         const lumianServices = [
             {category:'facial',name:'수분 · 보습 장벽 케어',time:60,price:88000,for:'속건조, 속당김, 각질 들뜸이 있는 민감 피부',benefit:'유수분 밸런스 회복 & 보습 장벽 강화'},
@@ -860,9 +856,7 @@ function filterServices(filter) {
             for (let minute = startHour * 60; minute < endHour * 60; minute += 30) {
                 const timeStr = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
                 const candidateStart = toMinutes(timeStr);
-                const isBooked = candidateStart + LumianGrid.reservedMinutes(duration) > endHour * 60 || existingBookings.some(booking =>
-                    intervalsOverlap(candidateStart, LumianGrid.reservedMinutes(duration), toMinutes(booking.time), LumianGrid.reservedMinutes(getBookingDuration(booking)))
-                );
+                const isBooked = candidateStart + LumianGrid.reservedMinutes(duration) > endHour * 60 || gridConflict(selectedYear,selectedMonth,selectedDay,timeStr,duration);
                 const btn = document.createElement('button');
                 btn.className = `py-3 border rounded-xl text-xs font-semibold transition-all ${isBooked ? 'border-gray-600 bg-gray-800/40 text-gray-500 line-through cursor-not-allowed' : 'border-gold/30 bg-[#163023] text-gray-200 hover:border-gold active:scale-95'}`;
                 btn.innerText = isBooked ? `${timeStr} (마감)` : timeStr;
@@ -901,15 +895,18 @@ function filterServices(filter) {
             if (!name || name.length > 60 || !/^[0-9+() -]{8,25}$/.test(phone) || !program || !duration || !availabilityReady || !/^([01]\d|2[0-3]):(00|30)$/.test(time)) {
                 showAlert('입력 확인','예약 정보와 연락처를 확인해 주세요.'); return;
             }
-            if ((bookedTimesMap[`${year}-${month}-${day}`] || []).some(b => intervalsOverlap(toMinutes(time),LumianGrid.reservedMinutes(duration),toMinutes(b.time),LumianGrid.reservedMinutes(getBookingDuration(b))))) {
+            if (gridConflict(year,month,day,time,duration)) {
                 showAlert('예약 마감','다른 시간을 선택해 주세요.'); return;
             }
             bookingSubmitBusy = true;
             try {
                 const user = await ensureCustomerAuth();
                 const booking = {year,month,day,time,duration,name,phone,program,status:'pending',createdAt:new Date().toISOString()};
-                const ref = customerDatabase.ref('bookingRequests/'+user.uid).push();
-                await ref.set(booking);
+                const ref = customerDatabase.ref('bookings').push();
+                booking.ownerUid=user.uid;
+                const patch=LumianGrid.buildCreatePatch(ref.key,booking);
+                patch['bookingReceipts/'+user.uid+'/'+ref.key]={year,month,day,time,program,status:'pending'};
+                await customerDatabase.ref().update(patch);
                 rememberLumianBooking(ref.key,booking);
                 connectCustomerReceipts().catch(()=>{});
                 closeModal('bookingModal');
