@@ -856,11 +856,11 @@ function filterServices(filter) {
             const startHour = bookingSettings.openHour;
             const dateKey = `${selectedYear}-${selectedMonth}-${selectedDay}`;
             const existingBookings = bookedTimesMap[dateKey] || [];
-            for (let hour = startHour; hour < endHour; hour++) {
-                const timeStr = `${String(hour).padStart(2, '0')}:00`;
+            for (let minute = startHour * 60; minute < endHour * 60; minute += 30) {
+                const timeStr = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
                 const candidateStart = toMinutes(timeStr);
-                const isBooked = candidateStart + duration > endHour * 60 || existingBookings.some(booking =>
-                    intervalsOverlap(candidateStart, duration, toMinutes(booking.time), getBookingDuration(booking))
+                const isBooked = candidateStart + Math.ceil(duration / 30) * 30 > endHour * 60 || existingBookings.some(booking =>
+                    intervalsOverlap(candidateStart, Math.ceil(duration / 30) * 30, toMinutes(booking.time), getBookingDuration(booking))
                 );
                 const btn = document.createElement('button');
                 btn.className = `py-3 border rounded-xl text-xs font-semibold transition-all ${isBooked ? 'border-gray-600 bg-gray-800/40 text-gray-500 line-through cursor-not-allowed' : 'border-gold/30 bg-[#163023] text-gray-200 hover:border-gold active:scale-95'}`;
