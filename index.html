@@ -119,7 +119,8 @@
 .lumian-nav::backdrop {background:rgba(0,0,0,.65);backdrop-filter:blur(3px);}
 </style><style>
 body{background:#10271e}.premium-main{color:#eee4d3}.premium-hero{padding:26px 0 34px}.premium-kicker{font-size:10px;letter-spacing:.24em;color:#cfb583}.premium-hero h1{font-family:Georgia,serif;font-size:clamp(42px,12vw,56px);font-weight:400;letter-spacing:.10em;color:#dfc69a;margin:12px 0 6px}.premium-rule{height:1px;width:36px;background:#cfb58366;margin:30px auto 24px}.premium-hero h2{font-size:19px;font-weight:500;letter-spacing:-.04em}.premium-sub{font-size:12px;color:#b1bdb4;margin-top:10px}.premium-owner{font-size:13px;color:#d8c6a4;margin-top:20px}.premium-book{display:flex;align-items:center;justify-content:space-between;width:100%;padding:17px 20px;background:#cfb583;color:#10271e;border-radius:9px;font-size:15px;font-weight:600;margin-bottom:15px}.premium-section{border-top:1px solid #cfb58333;margin-top:22px;padding-top:27px}.premium-heading{font-size:23px;font-weight:500;margin-top:8px}.premium-card{overflow:hidden;border-radius:10px;background:#1c362a;text-align:left;border:1px solid #cfb58326}.premium-card img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;background:#203b2e}.premium-card-copy{padding:13px}.premium-card-copy small{display:block;color:#cfb583;font-size:9px;letter-spacing:.1em}.premium-card-copy strong{display:block;font-size:15px;font-weight:500;margin:5px 0 8px}.premium-card-copy span{display:flex;justify-content:space-between;align-items:center;color:#aab9ae;font-size:11px}.premium-location{border-block:1px solid #cfb58333;display:flex;align-items:center;gap:14px;width:100%;padding:20px 4px;margin-top:16px}.premium-main .text-gold{color:#cfb583}.premium-main button:active{opacity:.8}
-</style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10271e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="루미안"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>.detail-service-tag{display:inline-flex;align-items:center;justify-content:center;padding:4px 12px;border-radius:6px;background:#dfc69a;color:#10271e;font-size:14px;font-weight:800;letter-spacing:.6px;line-height:1.35;box-shadow:0 2px 6px #0002}.detail-service-tag[data-tag="CUSTOM"]{background:#d5e7dc;color:#163023}.detail-service-tag[data-tag="PREMIUM"],.detail-service-tag[data-tag="SPECIAL"]{background:#f0d8a1;color:#3a2911}</style></head>
+</style><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#10271e"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="루미안"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><style>.detail-service-tag{display:inline-flex;align-items:center;justify-content:center;padding:4px 12px;border-radius:6px;background:#dfc69a;color:#10271e;font-size:14px;font-weight:800;letter-spacing:.6px;line-height:1.35;box-shadow:0 2px 6px #0002}.detail-service-tag[data-tag="CUSTOM"]{background:#d5e7dc;color:#163023}.detail-service-tag[data-tag="PREMIUM"],.detail-service-tag[data-tag="SPECIAL"]{background:#f0d8a1;color:#3a2911}</style><script src="./reservation-grid.js"></script>
+</head>
 <body class="antialiased flex justify-center min-h-screen">
     
     <main class="premium-main w-full max-w-md relative px-7 pb-12">
@@ -859,8 +860,8 @@ function filterServices(filter) {
             for (let minute = startHour * 60; minute < endHour * 60; minute += 30) {
                 const timeStr = `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`;
                 const candidateStart = toMinutes(timeStr);
-                const isBooked = candidateStart + Math.ceil(duration / 30) * 30 > endHour * 60 || existingBookings.some(booking =>
-                    intervalsOverlap(candidateStart, Math.ceil(duration / 30) * 30, toMinutes(booking.time), getBookingDuration(booking))
+                const isBooked = candidateStart + LumianGrid.reservedMinutes(duration) > endHour * 60 || existingBookings.some(booking =>
+                    intervalsOverlap(candidateStart, LumianGrid.reservedMinutes(duration), toMinutes(booking.time), LumianGrid.reservedMinutes(getBookingDuration(booking)))
                 );
                 const btn = document.createElement('button');
                 btn.className = `py-3 border rounded-xl text-xs font-semibold transition-all ${isBooked ? 'border-gray-600 bg-gray-800/40 text-gray-500 line-through cursor-not-allowed' : 'border-gold/30 bg-[#163023] text-gray-200 hover:border-gold active:scale-95'}`;
@@ -897,10 +898,10 @@ function filterServices(filter) {
             const program = document.getElementById('programSelect').value;
             const duration = getDurationFromProgram(program);
             const year = Number(selectedYear), month = Number(selectedMonth), day = Number(selectedDay), time = selectedTime;
-            if (!name || name.length > 60 || !/^[0-9+() -]{8,25}$/.test(phone) || !program || !duration || !availabilityReady || !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+            if (!name || name.length > 60 || !/^[0-9+() -]{8,25}$/.test(phone) || !program || !duration || !availabilityReady || !/^([01]\d|2[0-3]):(00|30)$/.test(time)) {
                 showAlert('입력 확인','예약 정보와 연락처를 확인해 주세요.'); return;
             }
-            if ((bookedTimesMap[`${year}-${month}-${day}`] || []).some(b => intervalsOverlap(toMinutes(time),duration,toMinutes(b.time),getBookingDuration(b)))) {
+            if ((bookedTimesMap[`${year}-${month}-${day}`] || []).some(b => intervalsOverlap(toMinutes(time),LumianGrid.reservedMinutes(duration),toMinutes(b.time),LumianGrid.reservedMinutes(getBookingDuration(b))))) {
                 showAlert('예약 마감','다른 시간을 선택해 주세요.'); return;
             }
             bookingSubmitBusy = true;
