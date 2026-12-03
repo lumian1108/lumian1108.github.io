@@ -45,6 +45,7 @@
 
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-auth-compat.js"></script>
 
     <script>
         tailwind.config = {
@@ -71,6 +72,25 @@
         };
         firebase.initializeApp(firebaseConfig);
         const database = firebase.database();
+        // Separate auth instance prevents customer identity from sharing admin auth state.
+        const customerApp = firebase.initializeApp(firebaseConfig, 'lumianCustomer');
+        const customerAuth = customerApp.auth();
+        const customerDatabase = customerApp.database();
+        let customerAuthPending = null;
+        function ensureCustomerAuth() {
+            if (customerAuthPending) return customerAuthPending;
+            customerAuthPending = (async () => {
+                await customerAuth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+                await new Promise((resolve, reject) => {
+                    const unsubscribe = customerAuth.onAuthStateChanged(() => { unsubscribe(); resolve(); }, reject);
+                });
+                if (customerAuth.currentUser && !customerAuth.currentUser.isAnonymous) await customerAuth.signOut();
+                if (!customerAuth.currentUser) await customerAuth.signInAnonymously();
+                if (!customerAuth.currentUser?.isAnonymous) throw new Error('customer-auth-required');
+                return customerAuth.currentUser;
+            })().finally(() => { customerAuthPending = null; });
+            return customerAuthPending;
+        }
     </script>
     <style>
         @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
