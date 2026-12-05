@@ -1,0 +1,23 @@
+#adminFeatureDialog[open]{display:flex;flex-direction:column;overflow:hidden;padding:0}
+#adminFeatureDialog>header{flex:none;margin:0!important;padding:14px 16px 8px;background:#10271e;border-bottom:1px solid #cfb58322}
+#adminFeatureDialog>header button{min-width:68px;min-height:44px;border:1px solid #cfb58344;border-radius:10px;font-size:14px;font-weight:600}
+#adminFeatureContent{overflow:auto;overscroll-behavior:contain;min-height:0;padding:14px 16px 18px}
+#crmDetail[hidden],#crmListPanel[hidden],#crmNotePanel[hidden]{display:none!important}
+.crm-card{width:100%;min-height:64px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-align:left;padding:14px;border:1px solid #cfb58333;border-radius:14px;background:#1f3c2c}
+.crm-card-text,.crm-record{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere}
+.crm-card strong,.crm-record strong{font-weight:650;color:#eee4d3;white-space:pre-wrap;overflow-wrap:anywhere}
+.crm-muted{font-size:13px;color:#b9c8be;line-height:1.5}
+.crm-warning{color:#ebc878;font-size:12px}.crm-chevron{color:#cfb583;font-size:24px}
+#crmDetail .crm-profile{display:grid;gap:8px;margin:10px 0 14px;padding:14px;border-radius:14px;background:#1f3c2c;border:1px solid #cfb58333}
+.crm-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.crm-metrics>div{background:#163023;padding:9px 6px;border-radius:10px;min-width:0}
+.crm-metrics strong{font-size:15px;overflow-wrap:anywhere;display:block;margin-top:4px;color:#cfb583}
+.crm-metrics span{font-size:11px;color:#bac8be}
+.crm-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:12px 0}
+.crm-tabs button{min-height:44px;border-radius:9px;background:#1f3c2c;border:1px solid #cfb58322;font-size:13px;padding:4px;color:#eee4d3}
+.crm-tabs button[aria-pressed="true"]{background:#cfb583;color:#10271e;font-weight:700}
+.crm-record{padding:12px;border-radius:12px;background:#163023;border:1px solid #cfb58322}
+#crmDetailRows{display:grid;gap:9px;font-size:14px}
+.crm-action{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:8px 12px;border:1px solid #cfb58366;border-radius:10px;color:#cfb583;font-size:14px;font-weight:600}
+#crmNoteForm textarea{width:100%;padding:10px;border:1px solid #cfb58355;border-radius:10px;background:#163023;min-height:84px;margin:8px 0;color:#eee4d3}
+#crmNoteSave:disabled{opacity:.5}#crmNoteMessage{margin:8px 0}

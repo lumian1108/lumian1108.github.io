@@ -1,0 +1,39 @@
+/* LUMIAN home: high-frequency work first, stable five-part navigation. */
+#adminHome{display:grid;gap:12px;margin:4px 0 18px}
+#adminHome .admin-home-heading{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+#adminHome .admin-home-heading h2{font-size:19px!important;color:#eee4d3!important;font-weight:650!important;margin:0}
+#adminHomeDate{font-size:12px;color:#bac8be}
+.admin-home-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.admin-home-metric{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:84px;min-width:0;border:1px solid #cfb58333;border-radius:14px;background:#1f3c2c;padding:12px 9px;text-align:left}
+.admin-home-metric span{font-size:11px;color:#c2cec4;line-height:1.4}
+.admin-home-metric strong{font-size:clamp(16px,3.6vw,23px);font-weight:650;line-height:1.4;color:#eee4d3;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;margin-top:6px}
+.admin-home-metric:nth-child(2) strong{color:#e4c269}
+#adminHomeNewBooking{display:flex;align-items:center;justify-content:center;gap:8px;background:#cfb583;color:#10271e;border-radius:12px;min-height:46px;font-size:14px;font-weight:700}
+#adminHomeSchedule{border:1px solid #cfb58333;background:#163023;border-radius:14px;padding:14px}
+.admin-home-schedule-title{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;font-size:14px;font-weight:650;color:#eee4d3}
+.admin-home-schedule-title button{color:#cfb583;font-size:12px;padding:6px}
+#adminHomeScheduleRows{font-size:13px;color:#bac8be}
+.admin-home-schedule-row{display:flex;align-items:center;gap:10px;text-align:left;width:100%;min-height:52px;padding:9px 0;border-top:1px solid #cfb5831a}
+.admin-home-schedule-row time{color:#cfb583;font-weight:600;font-variant-numeric:tabular-nums;flex:none}
+.admin-home-schedule-text{display:flex;flex:1;min-width:0;flex-direction:column;gap:3px}
+.admin-home-schedule-text strong{font-weight:600;color:#eee4d3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-home-schedule-text small{font-size:11px;color:#bac8be;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.admin-home-status{flex:none;font-size:11px;color:#a7d1ae}
+.admin-home-status.pending{color:#e4c269}
+#calendarView{scroll-margin-top:96px}
+#adminTabBar{position:fixed;bottom:0;left:50%;transform:translateX(-50%);z-index:90;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));width:100%;max-width:768px;background:#10271ef8;border-top:1px solid #cfb58344;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px));backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+#adminTabBar button{min-width:0;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:5px;min-height:54px;color:#bac8be;font-size:12px;border-radius:10px}
+#adminTabBar button i{font-size:19px}
+#adminTabBar button.is-selected{background:#cfb58316;color:#cfb583;font-weight:700}
+#dashboardSection:not(.hidden){padding-bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+#adminGroupDialog{position:fixed;inset:0;margin:auto;width:calc(100% - 24px);max-width:520px;max-height:85dvh;overflow:auto;background:#10271e;color:#eee4d3;border:1px solid #cfb58355;border-radius:20px;padding:18px}
+#adminGroupDialog::backdrop{background:#0009;backdrop-filter:blur(3px)}
+#adminGroupRows{display:grid;gap:7px}
+.admin-group-item{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;text-align:left;padding:10px;border:1px solid #cfb58322;border-radius:12px;background:#163023}
+.admin-group-icon{display:grid;place-items:center;width:40px;height:40px;flex:none;background:#1f3c2c;border-radius:10px;color:#cfb583;font-size:17px}
+.admin-group-detail{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.admin-group-detail strong{font-size:14px;font-weight:650;color:#eee4d3}
+.admin-group-detail small{font-size:11px;color:#bac8be;line-height:1.4}
+.admin-group-item>i{color:#cfb583;font-size:11px}
+#adminGroupDialog button:focus-visible,#adminHome button:focus-visible,#adminTabBar button:focus-visible{outline:2px solid #cfb583;outline-offset:2px}
+@media(min-width:641px){#adminHome .admin-home-metric{padding:14px 18px}.admin-home-metric strong{font-size:24px}}
