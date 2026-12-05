@@ -89,3 +89,15 @@ test('attendance is admin-only, append-only, bound to existing confirmed reserva
  require('node:assert/strict').deepEqual((await get(ref(admin,'bookings/'+key))).val(),b);
  require('node:assert/strict').equal(Object.keys((await get(ref(admin,path))).val()).length,2);
 });
+
+test('expense ledger can only be added or voided by admin; source records are immutable',async()=>{
+ const admin=env.authenticatedContext('admin').database(),customer=env.authenticatedContext('a').database(),anon=env.unauthenticatedContext().database();
+ const expense={date:'2026-12-05',category:'임대료',amount:100,description:'Test',actor:'admin',at:{'.sv':'timestamp'}},path='adminExpenses/testExpense',voidPath='adminExpenseVoids/testExpense';
+ await assertFails(set(ref(customer,path),{...expense,actor:'a'}));await assertFails(set(ref(admin,path),{...expense,amount:-1}));await assertFails(set(ref(admin,path),{...expense,amount:1.5}));
+ await assertSucceeds(set(ref(admin,path),expense));await assertFails(get(ref(customer,path)));await assertFails(get(ref(anon,'adminExpenses')));
+ await assertFails(set(ref(admin,path+'/amount'),200));await assertFails(set(ref(admin,path),null));
+ const v={reason:'Correction',actor:'admin',at:{'.sv':'timestamp'}};
+ await assertFails(set(ref(customer,voidPath),{...v,actor:'a'}));await assertFails(set(ref(admin,'adminExpenseVoids/missing'),v));await assertSucceeds(set(ref(admin,voidPath),v));
+ await assertFails(set(ref(admin,voidPath),null));await assertFails(get(ref(customer,voidPath)));await assertFails(set(ref(admin,voidPath+'/reason'),'Changed'));
+ require('node:assert/strict').equal((await get(ref(admin,path+'/amount'))).val(),100);
+});

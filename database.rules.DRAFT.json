@@ -157,6 +157,53 @@
           }
         }
       }
+    },
+    "adminExpenses": {
+      ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "(auth != null && root.child('adminAccess').child(auth.uid).val() === true) && !data.exists() && newData.exists()",
+        ".validate": "newData.hasChildren(['date','category','amount','description','actor','at'])",
+        "date": {
+          ".validate": "newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)"
+        },
+        "category": {
+          ".validate": "newData.val() === '임대료' || newData.val() === '관리용품' || newData.val() === '광고비' || newData.val() === '공과금' || newData.val() === '인건비' || newData.val() === '기타'"
+        },
+        "amount": {
+          ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000000 && newData.val() % 1 === 0"
+        },
+        "description": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+        },
+        "actor": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "adminExpenseVoids": {
+      ".read": "auth != null && root.child('adminAccess').child(auth.uid).val() === true",
+      "$id": {
+        ".write": "(auth != null && root.child('adminAccess').child(auth.uid).val() === true) && !data.exists() && newData.exists() && root.child('adminExpenses').child($id).exists()",
+        ".validate": "newData.hasChildren(['reason','actor','at'])",
+        "reason": {
+          ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 200"
+        },
+        "actor": {
+          ".validate": "newData.val() === auth.uid"
+        },
+        "at": {
+          ".validate": "newData.isNumber() && newData.val() <= now && newData.val() >= now - 60000"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
     }
   }
 }
