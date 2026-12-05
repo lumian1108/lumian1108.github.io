@@ -72,3 +72,20 @@ test('change requests are owner-only and approval atomically moves the reservati
  await assertSucceeds(update(ref(admin),cancelPatch));
  require('node:assert/strict').equal((await get(ref(admin,'bookings/'+id+'/status'))).val(),'cancelled');
 });
+
+test('attendance is admin-only, append-only, bound to existing confirmed reservation',async()=>{
+ const admin=env.authenticatedContext('admin').database(),customer=env.authenticatedContext('a').database(),anon=env.unauthenticatedContext().database();
+ const key='attendance-test',b={year:2026,month:11,day:9,time:'10:00',status:'confirmed',name:'Test',phone:'000'},path='adminAttendance/'+key;
+ await env.withSecurityRulesDisabled(async c=>{await set(ref(c.database(),'bookings/'+key),b)});
+ const event={year:2026,month:11,day:9,date:'2026-11-09',time:'10:00',status:'completed',reason:'Test',actor:'admin',at:{'.sv':'timestamp'}};
+ await assertFails(set(ref(customer,path+'/first'),{...event,actor:'a'}));
+ await assertFails(set(ref(admin,path+'/bad'),{...event,time:'11:00'}));
+ await assertFails(set(ref(admin,path+'/forged'),{...event,actor:'a'}));
+ await assertSucceeds(set(ref(admin,path+'/first'),event));
+ await assertFails(get(ref(customer,path)));await assertFails(get(ref(anon,path)));
+ await assertFails(set(ref(admin,path+'/first/status'),'noShow'));await assertFails(set(ref(admin,path+'/first'),null));
+ await assertSucceeds(set(ref(admin,path+'/second'),{...event,status:'noShow',reason:'Correction'}));
+ await assertFails(set(ref(admin,'adminAttendance/missing/event'),event));
+ require('node:assert/strict').deepEqual((await get(ref(admin,'bookings/'+key))).val(),b);
+ require('node:assert/strict').equal(Object.keys((await get(ref(admin,path))).val()).length,2);
+});
