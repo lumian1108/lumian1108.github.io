@@ -19,6 +19,7 @@ jobs:
       - run: npm run test:grid
       - run: node --test admin-records.test.cjs
       - run: node --test admin-expense-core.test.cjs
+      - run: node --test admin-navigation.test.cjs
       - run: npm run test:rules
 
       - run: node migration-plan.test.cjs
