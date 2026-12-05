@@ -101,3 +101,15 @@ test('expense ledger can only be added or voided by admin; source records are im
  await assertFails(set(ref(admin,voidPath),null));await assertFails(get(ref(customer,voidPath)));await assertFails(set(ref(admin,voidPath+'/reason'),'Changed'));
  require('node:assert/strict').equal((await get(ref(admin,path+'/amount'))).val(),100);
 });
+
+test('customer management notes are admin-only and append-only',async()=>{
+ const admin=env.authenticatedContext('admin').database(),customer=env.authenticatedContext('a').database(),anon=env.unauthenticatedContext().database();
+ const path='adminCustomerNotes/01000000000/demoNote',note={text:'Prefers afternoon',actor:'admin',at:{'.sv':'timestamp'}};
+ await assertFails(set(ref(customer,path),{...note,actor:'a'}));
+ await assertFails(set(ref(admin,'adminCustomerNotes/invalid/demo'),note));
+ await assertFails(set(ref(admin,path),{...note,actor:'a'}));await assertFails(set(ref(admin,path),{...note,text:''}));await assertFails(set(ref(admin,path),{...note,extra:true}));
+ await assertSucceeds(set(ref(admin,path),note));await assertSucceeds(get(ref(admin,'adminCustomerNotes/01000000000')));
+ await assertFails(get(ref(anon,path)));await assertFails(get(ref(customer,path)));await assertFails(get(ref(customer,'adminCustomerNotes')));
+ await assertFails(set(ref(admin,path+'/text'),'Changed'));await assertFails(set(ref(admin,path),null));
+ await assertSucceeds(set(ref(admin,'adminCustomerNotes/01000000000/second'),{...note,text:'Correction'}));
+});

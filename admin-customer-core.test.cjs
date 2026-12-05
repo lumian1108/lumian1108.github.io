@@ -1,0 +1,9 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),C=require('./admin-customer-core.js');
+const bookings={one:{year:2026,month:12,day:1,time:'10:00',status:'confirmed',name:'A',phone:'010-0000-0000',duration:60,program:'관리'},two:{year:2026,month:12,day:2,time:'10:00',status:'pending',name:'A',phone:'+82 10 0000 0000'},three:{year:2026,month:12,day:3,time:'10:00',status:'cancelled',name:'B',phone:'01000000001'},missing:{name:'Unknown'}};
+const members={m:{name:'A',phone:'01000000000',balance:7,expiry:'2026-12-31'},other:{name:'C',phone:'01000000002',balance:2}};
+test('contact groups include membership-only customers and preserve legacy bookings',()=>{
+ const before=JSON.stringify({bookings,members});const {customers,missing}=C.groupCustomers(bookings,members);assert.equal(customers.length,3);assert.equal(missing,1);assert.equal(customers.find(c=>c.phone==='01000000000').bookings.length,2);assert.equal(customers.find(c=>c.phone==='01000000002').bookings.length,0);assert.equal(JSON.stringify({bookings,members}),before);assert.equal(C.canNote('000'),false);
+});
+test('visits are actual recorded completion, payments join only by booking ID, member balances remain unchanged',()=>{
+ const g=C.groupCustomers(bookings,members).customers.find(c=>c.phone==='01000000000');const attendance={one:{a:{date:'2026-12-01',time:'10:00',status:'completed',at:100}},two:{a:{date:'2026-12-02',time:'11:00',status:'completed',at:200}}};const payments={one:{amount:88000,date:'2026-12-01'},three:{amount:110000},other:{amount:1000000},two:{amount:-10}};const s=C.summarize(g,attendance,payments,Date.parse('2026-12-05T00:00:00Z'));assert.equal(s.completed,1);assert.equal(s.totalPaid,88000);assert.equal(s.paid.length,1);assert.equal(s.members[0].balance,7);assert.equal(s.members[0].expiryInfo.kind,'soon');assert.equal(C.groupCustomers(bookings,{m:{...members.m,name:'Different'}}).customers.find(c=>c.phone==='01000000000').conflict,true)
+});
