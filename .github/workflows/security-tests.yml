@@ -1,7 +1,7 @@
 name: Security tests
 on:
   push:
-    branches: [security-spark]
+    branches: [security-spark, lumian-v2]
   workflow_dispatch:
 jobs:
   emulator:
@@ -17,6 +17,9 @@ jobs:
           java-version: '21'
       - run: npm install --no-audit --no-fund
       - run: npm run test:grid
+      - run: node --test admin-records.test.cjs
+      - run: node --test admin-expense-core.test.cjs
+      - run: node --test admin-navigation.test.cjs
       - run: npm run test:rules
 
       - run: node migration-plan.test.cjs
