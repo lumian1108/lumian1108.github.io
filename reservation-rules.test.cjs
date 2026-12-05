@@ -41,3 +41,34 @@ test('legacy booking remains readable and admin can update status without grid',
  await assertSucceeds(set(ref(admin,path+'/status'),'cancelled'));
  await assertFails(update(ref(admin,path),{name:'Changed',status:'cancelled'}));
 });
+
+test('change requests are owner-only and approval atomically moves the reservation',async()=>{
+ const {buildResolution,requestFor}=require('./reservation-changes.js');
+ const a=env.authenticatedContext('a').database(),b=env.authenticatedContext('b').database(),admin=env.authenticatedContext('admin').database();
+ const id='changebooking0000001',rid='changerequest0000001',cancelId='cancelrequest0000001';
+ const p=patch(id,'a','10:00');p['bookings/'+id].day=5;p['bookings/'+id].gridDate='2027-01-05';p['bookingReceipts/a/'+id].day=5;
+ for(const k of Object.keys(p))if(k.startsWith('occupancy/')){p[k.replace('2027-01-04','2027-01-05')]=p[k];delete p[k]}
+ await assertSucceeds(update(ref(a),p));
+ const booking=(await get(ref(admin,'bookings/'+id))).val();
+ const r=requestFor(booking,'change','2027-01-05','10:30',Date.parse('2026-12-01T00:00:00Z'));
+ const path='bookingChangeRequests/a/'+id+'/'+rid;
+ await assertFails(set(ref(b,path),r));
+ await assertSucceeds(set(ref(a,path),r));
+ await assertSucceeds(get(ref(a,path)));await assertFails(get(ref(b,path)));await assertFails(get(ref(a,'bookingChangeRequests')));
+ await assertFails(set(ref(a,path+'/status'),'approved'));await assertFails(set(ref(a,path),null));
+ await assertFails(set(ref(admin,path+'/status'),'approved'));
+ const occ=(await get(ref(admin,'occupancy'))).val();
+ const resolution=buildResolution('a',id,rid,booking,r,occ,true,Date.parse('2026-12-01T00:00:00Z'));
+ const incomplete={...resolution};delete incomplete['occupancy/2027-01-05/20'];await assertFails(update(ref(admin),incomplete));
+ const noReceipt={...resolution};delete noReceipt['bookingReceipts/a/'+id+'/time'];await assertFails(update(ref(admin),noReceipt));
+ await assertFails(update(ref(a),resolution));await assertSucceeds(update(ref(admin),resolution));
+ const moved=(await get(ref(admin,'bookings/'+id))).val();
+ require('node:assert/strict').equal(moved.time,'10:30');
+ require('node:assert/strict').equal((await get(ref(a,'bookingReceipts/a/'+id+'/time'))).val(),'10:30');
+ require('node:assert/strict').equal((await get(ref(a,'occupancy/2027-01-05/20'))).exists(),false);
+ const cancel=requestFor(moved,'cancel','','',Date.parse('2026-12-01T00:00:00Z'));
+ await assertSucceeds(set(ref(a,'bookingChangeRequests/a/'+id+'/'+cancelId),cancel));
+ const cancelPatch=buildResolution('a',id,cancelId,moved,cancel,(await get(ref(admin,'occupancy'))).val(),true,Date.parse('2026-12-01T00:00:00Z'));
+ await assertSucceeds(update(ref(admin),cancelPatch));
+ require('node:assert/strict').equal((await get(ref(admin,'bookings/'+id+'/status'))).val(),'cancelled');
+});

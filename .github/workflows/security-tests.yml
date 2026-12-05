@@ -1,7 +1,7 @@
 name: Security tests
 on:
   push:
-    branches: [security-spark]
+    branches: [security-spark, lumian-v2]
   workflow_dispatch:
 jobs:
   emulator:
