@@ -571,9 +571,9 @@ function filterServices(filter) {
                 }
             } finally { if (modal.detailSession === session) detailMoving = false; }
         }
-        function openServiceDetail(index, navigating = false, direction = 1) {
+        function openServiceDetail(index, navigating = false, direction = 1, selectedOrder = null) {
             if (!navigating) {
-                detailOrder = JSON.parse(document.getElementById('serviceCards').dataset.detailOrder || '[]');
+                detailOrder = selectedOrder ? [...selectedOrder] : JSON.parse(document.getElementById('serviceCards').dataset.detailOrder || '[]');
                 if (!detailOrder.includes(index)) detailOrder = [index];
                 detailPosition = detailOrder.indexOf(index);
             }
@@ -652,6 +652,8 @@ function filterServices(filter) {
                     if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) modal.close();
                 });
             }
+            const shortlist = document.getElementById('careCompareDialog');
+            const shortlistOpen = shortlist && shortlist.open;
             modal.innerHTML = `
                 <button type="button" aria-label="닫기" onclick="this.closest('dialog').close()" style="position:absolute;right:14px;top:12px;width:36px;height:36px;font-size:24px;color:#d4af37">×</button>
                 <div style="display:flex;align-items:center;justify-content:space-between;margin:0 28px 12px 0;color:#d4af37;font-size:12px">
@@ -660,6 +662,7 @@ function filterServices(filter) {
                     <button type="button" aria-label="다음 프로그램" onclick="moveServiceDetail(1)" ${detailPosition === detailOrder.length - 1 ? 'disabled style="opacity:.3"' : ''}>다음 ›</button>
                 </div>
                 ${cfReturning ? '<button type="button" onclick="this.closest(\'dialog\').close()" style="display:flex;align-items:center;gap:7px;width:100%;text-align:left;color:#e0c99e;font-size:14px;font-weight:600;margin-bottom:12px;padding:10px 12px;border:1px solid #cfb58340;border-radius:9px;background:#cfb5830d">‹ 추천 프로그램으로 돌아가기</button>' : ''}
+                ${shortlistOpen ? '<button type="button" onclick="this.closest(\'dialog\').close()" class="care-tool-back">‹ '+(document.getElementById('careCompareTitle').textContent==='찜한 프로그램'?'찜 목록':'비교 목록')+'으로 돌아가기</button>' : ''}
                 <div style="position:relative;overflow:hidden"><div class="detail-track" style="will-change:transform">
                 <div style="display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:11px;letter-spacing:1.5px;color:#dfc69a">${service.category === 'facial' ? 'FACIAL CARE' : 'BODY CARE'} ${service.tag ? '<span class="detail-service-tag" data-tag="'+service.tag+'">'+service.tag+'</span>' : ''}</div>
                 <h2 id="serviceDetailTitle" style="font-size:21px;font-weight:600;line-height:1.4;margin:10px 24px 8px 0">${service.name}</h2>
@@ -677,6 +680,8 @@ function filterServices(filter) {
         }
 
         function chooseService(index) {
+            const shortlist = document.getElementById('careCompareDialog');
+            if (shortlist && shortlist.open) shortlist.close();
             const service = lumianServices[index];
             const select = document.getElementById('programSelect');
             const option = Array.from(select.options).find(item => item.value.startsWith(service.name + ' |'));
@@ -1059,6 +1064,8 @@ database.ref('publishedReviews').on('value',snap=>{list.replaceChildren();const 
 form.addEventListener('submit',async e=>{e.preventDefault();const button=form.querySelector('button[type=submit]');const nickname=document.getElementById('lrName').value.trim(),text=document.getElementById('lrText').value.trim();if(!nickname||!text)return;button.disabled=true;msg.textContent='등록 중…';try{const user=await ensureCustomerAuth();await customerDatabase.ref('reviewRequests').push({ownerUid:user.uid,nickname,text,stars:Number(document.getElementById('lrStars').value),program:document.getElementById('lrProgram').value,consent:true,createdAt:firebase.database.ServerValue.TIMESTAMP});form.reset();msg.textContent='후기가 접수되었습니다. 관리자 승인 후 공개됩니다.'}catch(e){msg.textContent='등록하지 못했습니다. 잠시 후 다시 시도해 주세요.'}finally{button.disabled=false}});})();
 </script><script src="./customer-changes.js"></script><style>
 .care-tool-row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.care-tool-row button{flex:1;min-width:0}.care-tool-btn{border:1px solid #cfb58355;color:#cfb583;padding:11px 8px;border-radius:10px;font-size:12px;min-height:44px}.care-tool-btn[aria-pressed=true]{background:#cfb583;color:#10271e}.care-toolbar{margin:14px 0 0}.care-tool-dialog{position:fixed;inset:0;margin:auto;width:calc(100% - 28px);max-width:400px;max-height:85dvh;overflow:auto;overscroll-behavior:contain;background:#163023;color:#eee4d3;border:1px solid #cfb58355;border-radius:22px;padding:20px}.care-tool-dialog::backdrop{background:#0009;backdrop-filter:blur(4px)}.care-tool-card{border:1px solid #cfb58344;border-radius:12px;padding:13px;margin:12px 0}.care-tool-card h3{color:#cfb583;font-weight:600;margin-bottom:8px}.care-tool-line{display:grid;grid-template-columns:65px 1fr;gap:6px;font-size:12px;padding:6px 0;line-height:1.5}.care-tool-line strong{color:#bac8be;font-weight:500}
-</style><dialog id="careCompareDialog" class="care-tool-dialog"><header class="flex justify-between items-center mb-2"><h2 class="text-lg text-gold font-bold" id="careCompareTitle">프로그램 비교</h2><button type="button" aria-label="닫기" onclick="this.closest('dialog').close()" class="text-2xl p-2">닫기 ×</button></header><div class="lumian-dialog-scroll"><p id="careCompareNotice" class="text-sm mb-3" role="status"></p><div id="careCompareList" class="text-sm"></div></div></dialog>
-<dialog id="firstVisitGuide" class="care-tool-dialog"><header class="flex justify-between items-center mb-2"><h2 class="text-lg text-gold font-bold">루미안 첫 방문 안내</h2><button type="button" aria-label="닫기" onclick="this.closest('dialog').close()" class="text-2xl p-2">닫기 ×</button></header><div class="lumian-dialog-scroll"><ol class="space-y-4 text-sm"><li><strong class="text-gold">01 · 프로그램 선택</strong><p>고민에 맞는 케어와 관리 시간, 가격을 확인하세요.</p></li><li><strong class="text-gold">02 · 예약 신청</strong><p>가능한 날짜와 시간을 고르고 이름과 연락처를 입력하세요. 매장 확인 후 예약이 확정됩니다.</p></li><li><strong class="text-gold">03 · 예약 확인</strong><p>예약하신 기기에서 내 예약을 확인할 수 있습니다. 다른 기기에서는 매장에 문의해 주세요.</p></li><li><strong class="text-gold">04 · 매장 방문</strong><p>평촌역 1번 출구 · 동아프라자 아케이드 107호. 예약 시간에 맞춰 방문해 주세요.</p></li></ol><button type="button" onclick="this.closest('dialog').close();openBookingModal()" class="mt-5 w-full bg-[#cfb583] text-[#10271e] font-bold rounded-xl p-3">예약하기</button></div></dialog><script src="./customer-care-tools.js"></script></body>
+.care-tool-detail-link{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;width:100%;min-height:44px;color:#cfb583;padding:6px 0 9px;border-bottom:1px solid #cfb58333;font-size:15px;font-weight:600;line-height:1.45;overflow-wrap:anywhere;cursor:pointer}.care-tool-detail-hint{color:#bac8be;font-size:12px;font-weight:500}.care-tool-detail-link:focus-visible,.care-tool-back:focus-visible{outline:2px solid #cfb583;outline-offset:2px}.care-tool-back{display:block;width:100%;min-height:44px;text-align:left;color:#e0c99e;font-size:14px;font-weight:600;margin-bottom:12px;padding:8px 12px;border:1px solid #cfb58340;border-radius:9px;background:#cfb5830d}
+
+</style><dialog id="careCompareDialog" class="care-tool-dialog" aria-labelledby="careCompareTitle"><header class="flex justify-between items-center mb-2"><h2 class="text-lg text-gold font-bold" id="careCompareTitle">프로그램 비교</h2><button type="button" aria-label="닫기" onclick="this.closest('dialog').close()" class="text-2xl p-2">닫기 ×</button></header><div class="lumian-dialog-scroll"><p id="careCompareNotice" class="text-sm mb-3" role="status"></p><div id="careCompareList" class="text-sm"></div></div></dialog>
+<dialog id="firstVisitGuide" class="care-tool-dialog"><header class="flex justify-between items-center mb-2"><h2 class="text-lg text-gold font-bold">루미안 첫 방문 안내</h2><button type="button" aria-label="닫기" onclick="this.closest('dialog').close()" class="text-2xl p-2">닫기 ×</button></header><div class="lumian-dialog-scroll"><ol class="space-y-4 text-sm"><li><strong class="text-gold">01 · 프로그램 선택</strong><p>고민에 맞는 케어와 관리 시간, 가격을 확인하세요.</p></li><li><strong class="text-gold">02 · 예약 신청</strong><p>가능한 날짜와 시간을 고르고 이름과 연락처를 입력하세요. 매장 확인 후 예약이 확정됩니다.</p></li><li><strong class="text-gold">03 · 예약 확인</strong><p>예약하신 기기에서 내 예약을 확인할 수 있습니다. 다른 기기에서는 매장에 문의해 주세요.</p></li><li><strong class="text-gold">04 · 매장 방문</strong><p>평촌역 1번 출구 · 동아프라자 아케이드 107호. 예약 시간에 맞춰 방문해 주세요.</p></li></ol><button type="button" onclick="this.closest('dialog').close();openBookingModal()" class="mt-5 w-full bg-[#cfb583] text-[#10271e] font-bold rounded-xl p-3">예약하기</button></div></dialog><script src="./customer-care-tools.js?v=20261207-shortlist"></script></body>
 </html>
