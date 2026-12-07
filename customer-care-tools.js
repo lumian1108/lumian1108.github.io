@@ -18,11 +18,15 @@ function renderCards(){
 function syncCompare(){for(const el of document.querySelectorAll('[data-compare-program]')){let chosen=comparison.has(el.dataset.compareProgram);el.setAttribute('aria-pressed',String(chosen));el.textContent=chosen?'비교 선택됨':'비교 담기';}document.getElementById('careCompareCount').textContent=String(comparison.size);}
 function line(parent,label,value){const row=document.createElement('p');row.className='care-tool-line';const strong=document.createElement('strong');strong.textContent=label;const span=document.createElement('span');span.textContent=value;row.append(strong,span);parent.append(row);}
 function renderTool(onlyFavorites){
- list.replaceChildren();notice.textContent=onlyFavorites?'찜한 프로그램은 이 기기에서 유지됩니다.':'최대 3개의 관리 시간, 가격, 추천 대상과 특징을 나란히 확인하세요.';
+ list.replaceChildren();notice.textContent=onlyFavorites?'찜한 프로그램만 모아 볼 수 있습니다. 프로그램명을 누르면 이미지와 상세 안내가 열립니다.':'담은 프로그램만 비교합니다. 프로그램명을 누르면 이미지와 상세 안내가 열립니다. (최대 3개)';
  document.getElementById('careCompareTitle').textContent=onlyFavorites?'찜한 프로그램':'프로그램 비교';
  const selected=onlyFavorites?favorites:comparison;
  if(!selected.size){list.textContent=onlyFavorites?'아직 찜한 프로그램이 없습니다.':'아직 비교할 프로그램을 담지 않았습니다.';return;}
- for(const s of lumianServices.filter(s=>selected.has(s.name))){const card=document.createElement('article');card.className='care-tool-card';const h=document.createElement('h3');h.textContent=s.name;card.append(h);line(card,'관리 시간',s.time+'분');line(card,'가격',formatServicePrice(s.price));line(card,'추천 대상',s.for);line(card,'관리 특징',s.benefit);
+ const programs=lumianServices.filter(s=>selected.has(s.name));
+ const order=programs.map(s=>lumianServices.indexOf(s));
+ for(const s of programs){const card=document.createElement('article');card.className='care-tool-card';const h=document.createElement('h3');
+ const detail=createButton(s.name,()=>openServiceDetail(lumianServices.indexOf(s),false,1,order));detail.className='care-tool-detail-link';detail.setAttribute('aria-label',s.name+' 이미지 및 상세 보기');
+ const hint=document.createElement('span');hint.className='care-tool-detail-hint';hint.textContent='이미지·상세 보기 ›';detail.append(hint);h.append(detail);card.append(h);line(card,'관리 시간',s.time+'분');line(card,'가격',formatServicePrice(s.price));line(card,'추천 대상',s.for);line(card,'관리 특징',s.benefit);
  const actions=document.createElement('div');actions.className='care-tool-row';actions.append(createButton('예약하기',()=>{dialog.close();chooseService(lumianServices.indexOf(s));}),createButton('목록에서 빼기',()=>{if(onlyFavorites)toggle(s.name);else comparison.delete(s.name);syncCompare();renderTool(onlyFavorites);}));card.append(actions);list.append(card);}
 }
 function openTool(onlyFavorites){renderTool(onlyFavorites);if(!dialog.open)dialog.showModal();}
