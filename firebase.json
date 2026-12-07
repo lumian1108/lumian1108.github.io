@@ -9,5 +9,17 @@
     "ui": {
       "enabled": false
     }
+  },
+  "functions": {
+    "source": "functions",
+    "ignore": [
+      "node_modules",
+      ".git",
+      ".env",
+      ".env.*",
+      ".secret.local",
+      "*.log",
+      "*.test.cjs"
+    ]
   }
 }
