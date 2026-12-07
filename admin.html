@@ -3,6 +3,9 @@
 <head>
 <script>window.LUMIAN_RULES_V2_ENABLED = false;</script>
     <meta charset="UTF-8">
+    <!-- Preserve Lumian's authored colors instead of browser-generated darkening. -->
+    <meta name="color-scheme" content="only light">
+    <style>:root { color-scheme: only light; }</style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>루미안 에스테틱 | 관리자 시스템</title>
     
@@ -49,7 +52,7 @@
             -webkit-tap-highlight-color: transparent;
         }
 
-        :root { color-scheme: dark; }
+        input, select, textarea { color-scheme: dark; }
         body {
             background: radial-gradient(ellipse at 50% -20%, rgba(212,175,55,.10), transparent 42%), #10271d;
             color: #f5f3ec;
@@ -117,7 +120,6 @@
         }
 
         /* Smart Store reference layout — Lumian forest green & gold theme */
-        :root { color-scheme: dark; }
         body {
             font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro Text","Pretendard",sans-serif !important;
             background:radial-gradient(ellipse at 50% -18%,rgba(212,175,55,.13),transparent 42%),#10271d !important;
