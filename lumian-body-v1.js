@@ -88,8 +88,6 @@ function sync(){
  const regions=byId('lbRegions');regions.replaceChildren();
  for(const g of groups){const ns=groupNames(g);if(!ns.length)continue;const b=document.createElement('button');b.type='button';b.textContent=g[0];b.setAttribute('aria-pressed',String(ns.every(n=>selection.has(n))));b.addEventListener('click',()=>{const remove=ns.every(n=>selection.has(n));for(const n of ns)remove?selection.delete(n):selection.add(n);if(!remove)active=ns[0];sync()});regions.append(b)}
  byId('lbRecommend').disabled=!selection.size;
- byId('lbFront')?.setAttribute('aria-pressed',String(Math.abs(orientation[3])>.9998));
- byId('lbBack')?.setAttribute('aria-pressed',String(Math.abs(orientation[1])>.9998));
  showInfo();schedule();
 }
 function toggle(n){if(!n||n==='Ceramic'||!names.includes(n))return;if(selection.has(n)){selection.delete(n);if(active===n)active=null}else{selection.add(n);active=n;focusOn(n)}if(!selection.size)fit();sync()}
@@ -166,8 +164,6 @@ function make2DRenderer(model){
 async function load(){if(renderer||loading)return loading;status.hidden=false;status.textContent='3D 모델 불러오는 중…';loading=(async()=>{try{if(!geometry){abort=new AbortController();const timer=setTimeout(()=>abort?.abort(),18000);try{const r=await fetch('./lumian-body-v1.bin',{signal:abort.signal});if(!r.ok)throw Error('model unavailable');geometry=parse(await r.arrayBuffer())}finally{clearTimeout(timer);abort=null}}if(!d.open)return;try{renderer=makeRenderer(geometry);canvas.hidden=false;renderer.draw(false)}catch(e){renderer?.dispose();renderer=null;console.info('Lumian 3D: alternate renderer:',e.message);status.textContent='3D 모델 준비 중…';renderer=make2DRenderer(geometry)}if(!d.open){renderer?.dispose();renderer=null;return}names=geometry.meta.parts.map(p=>p.name).filter(n=>n!=='Ceramic');selection=new Set([...selection].filter(n=>names.includes(n)));status.hidden=true;canvas.hidden=false;renderer.draw(false);sync()}catch(e){if(!d.open)return;renderer?.dispose();renderer=null;canvas.hidden=true;status.hidden=false;status.textContent='3D 표시를 사용할 수 없습니다. 아래 목록에서 부위를 선택해 주세요.';byId('lbRegionDetails').open=true;console.warn('Lumian 3D:',e.message)}finally{loading=null}})();return loading}
 window.openLumianBody=()=>{if(!d.open)d.showModal();sync();if(renderer)schedule();else load()};
 const view=(a)=>{orientation=axis(0,1,0,a);fit();sync()};
-byId('lbFront').onclick=()=>view(0);byId('lbBack').onclick=()=>view(Math.PI);
-byId('lbTurnLeft').onclick=()=>{rotate(-Math.PI/4,0);sync()};byId('lbTurnRight').onclick=()=>{rotate(Math.PI/4,0);sync()};
 byId('lbFit').onclick=()=>{fit();sync()};
 byId('lbReset').onclick=()=>{selection.clear();active=null;view(0)};
 byId('lbRecommend').onclick=recommend;
@@ -210,7 +206,6 @@ function bindCanvas(){
  canvas.addEventListener('webglcontextrestored',()=>{if(d.open&&!renderer)load()});
 }
 bindCanvas();
-byId('lbZoomIn').onclick=()=>adjustZoom(zoom*1.25);byId('lbZoomOut').onclick=()=>adjustZoom(zoom/1.25);
 d.addEventListener('close',()=>{stop();if(frameId){cancelAnimationFrame(frameId);frameId=0}});
 if(typeof ResizeObserver==='function'){observer=new ResizeObserver(schedule);observer.observe(canvas)}
 sync();
