@@ -62,16 +62,18 @@ const mul=(a,b)=>[a[3]*b[0]+a[0]*b[3]+a[1]*b[2]-a[2]*b[1],a[3]*b[1]-a[0]*b[2]+a[
 function axis(x,y,z,a){let s=Math.sin(a/2);return [x*s,y*s,z*s,Math.cos(a/2)]}
 function rotate(dx,dy){const q=mul(axis(1,0,0,dy),mul(axis(0,1,0,dx),orientation)),n=Math.hypot(...q);orientation=q.map(x=>x/n)}
 function matrix(){const [x,y,z,w]=orientation;return [1-2*(y*y+z*z),2*(x*y+z*w),2*(x*z-y*w),2*(x*y-z*w),1-2*(x*x+z*z),2*(y*z+x*w),2*(x*z+y*w),2*(y*z-x*w),1-2*(x*x+y*y)]}
-function fit(){focus=[0,0,0];zoom=1;panX=panY=0}
+let focusFrame=0;
+function cancelFocus(){if(focusFrame){cancelAnimationFrame(focusFrame);focusFrame=0}}
+function fit(){cancelFocus();focus=[0,0,0];zoom=1;panX=panY=0}
 function coords(x,y){const r=canvas.getBoundingClientRect(),h=Math.max(r.height,1);return [(x-r.left-r.width/2)*2/h,(r.top+r.height/2-y)*2/h]}
-function adjustZoom(target,from=[0,0],to=from){const next=clamp(target,1,5),ratio=next/zoom;panX=clamp(to[0]+(panX-from[0])*ratio,-next*2,next*2);panY=clamp(to[1]+(panY-from[1])*ratio,-next*2,next*2);zoom=next;if(zoom<=1.001)fit();schedule()}
+function adjustZoom(target,from=[0,0],to=from){cancelFocus();const next=clamp(target,1,5),ratio=next/zoom;panX=clamp(to[0]+(panX-from[0])*ratio,-next*2,next*2);panY=clamp(to[1]+(panY-from[1])*ratio,-next*2,next*2);zoom=next;if(zoom<=1.001)fit();schedule()}
 function muscleName(n){const k=n.slice(0,-2);return (n.endsWith('_L')?'왼쪽 ':'오른쪽 ')+(info[k]?.[0]||labelMap[k]||k)}
 function meshData(model){
  if(meshCache)return meshCache;const v=new DataView(model.data.buffer,model.data.byteOffset,model.data.byteLength),s=model.meta.scale/32767;
  meshCache=model.meta.parts.map((p,id)=>{const positions=new Float32Array(p.vertices*3),normals=new Float32Array(p.vertices*3),idx=new Uint16Array(p.count),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.vertices;i++){const offset=p.vertexOffset+i*10;for(let k=0;k<3;k++){const value=v.getInt16(offset+k*2,true)*s;positions[i*3+k]=value;normals[i*3+k]=v.getInt8(offset+6+k)/127;lo[k]=Math.min(lo[k],value);hi[k]=Math.max(hi[k],value)}}for(let i=0;i<p.count;i++)idx[i]=v.getUint16(p.indexOffset+i*2,true);return {name:p.name,id:id+1,positions,normals,idx,center:lo.map((n,k)=>(n+hi[k])/2),span:Math.max(...lo.map((n,k)=>hi[k]-n)),screen:new Float32Array(p.vertices*4)}});
  return meshCache;
 }
-function focusOn(n){if(!geometry||!renderer)return;const m=meshData(geometry).find(p=>p.name===n);if(!m)return;focus=m.center.slice();panX=panY=0;zoom=clamp(.88/Math.max(m.span,.2),2.1,3.5);schedule()}
+function focusOn(n){if(!geometry||!renderer)return;const m=meshData(geometry).find(p=>p.name===n);if(!m)return;cancelFocus();const start=focus.slice(),z=zoom,px=panX,py=panY,target=clamp(.88/Math.max(m.span,.2),2.1,3.5);let t0=null;function step(t){if(!d.open){focusFrame=0;return}if(t0===null)t0=t;const p=Math.min(1,(t-t0)/480),e=1-Math.pow(1-p,3);focus=start.map((v,i)=>v+(m.center[i]-v)*e);zoom=z+(target-z)*e;panX=px*(1-e);panY=py*(1-e);schedule();focusFrame=p<1?requestAnimationFrame(step):0}if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){focus=m.center.slice();zoom=target;panX=panY=0;schedule()}else focusFrame=requestAnimationFrame(step)}
 function showInfo(){const panel=byId('lbMuscleInfo'),all=byId('lbAllMuscles'),list=byId('lbInfoList');if(!selection.size){panel.hidden=true;all.hidden=true;return}
  if(!active||!selection.has(active))active=[...selection].at(-1);const k=active.slice(0,-2);byId('lbInfoName').textContent=muscleName(active);byId('lbInfoArea').textContent=label(active);byId('lbInfoDescription').textContent=info[k]?.[1]||'이 모형에서 표시하는 관리 부위입니다.';panel.hidden=false;all.hidden=selection.size<2;list.replaceChildren();for(const n of selection){const item=document.createElement('div'),title=document.createElement('button'),desc=document.createElement('p');title.type='button';title.textContent=muscleName(n);title.addEventListener('click',()=>{active=n;focusOn(n);showInfo()});desc.textContent=info[n.slice(0,-2)]?.[1]||'관리 부위 안내';item.append(title,desc);list.append(item)}
 }
@@ -86,8 +88,8 @@ function sync(){
  const regions=byId('lbRegions');regions.replaceChildren();
  for(const g of groups){const ns=groupNames(g);if(!ns.length)continue;const b=document.createElement('button');b.type='button';b.textContent=g[0];b.setAttribute('aria-pressed',String(ns.every(n=>selection.has(n))));b.addEventListener('click',()=>{const remove=ns.every(n=>selection.has(n));for(const n of ns)remove?selection.delete(n):selection.add(n);if(!remove)active=ns[0];sync()});regions.append(b)}
  byId('lbRecommend').disabled=!selection.size;
- byId('lbFront').setAttribute('aria-pressed',String(Math.abs(orientation[3])>.9998));
- byId('lbBack').setAttribute('aria-pressed',String(Math.abs(orientation[1])>.9998));
+ byId('lbFront')?.setAttribute('aria-pressed',String(Math.abs(orientation[3])>.9998));
+ byId('lbBack')?.setAttribute('aria-pressed',String(Math.abs(orientation[1])>.9998));
  showInfo();schedule();
 }
 function toggle(n){if(!n||n==='Ceramic'||!names.includes(n))return;if(selection.has(n)){selection.delete(n);if(active===n)active=null}else{selection.add(n);active=n;focusOn(n)}if(!selection.size)fit();sync()}
@@ -172,7 +174,7 @@ byId('lbRecommend').onclick=recommend;
 function measure(){const [a,b]=[...points.values()];if(!a||!b)return null;return {dist:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),center:coords((a.x+b.x)/2,(a.y+b.y)/2)}}
 function begin(id,x,y){
  if(!renderer||points.has(id)||points.size>=2)return false;
- points.set(id,{x,y,sx:x,sy:y});busy=true;
+ cancelFocus();points.set(id,{x,y,sx:x,sy:y});busy=true;
  if(points.size===1)gesture={moved:false,multi:false,last:null};
  else if(points.size===2){gesture.multi=true;gesture.moved=true;gesture.last=measure()}return true;
 }
@@ -187,9 +189,11 @@ function end(id,x,y,cancel=false){
  if(!points.has(id)||!gesture)return;const tap=points.size===1&&!gesture.multi&&!gesture.moved&&!cancel;points.delete(id);if(points.size)return;
  gesture=null;busy=false;if(tap&&renderer)toggle(renderer.pickAt(x,y));else sync();schedule()
 }
-function stop(){points.clear();gesture=null;busy=false;schedule()}
+function stop(){cancelFocus();points.clear();gesture=null;busy=false;schedule()}
 function bindCanvas(){
- canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(begin(e.pointerId,e.clientX,e.clientY)){try{canvas.setPointerCapture(e.pointerId)}catch(_){}}});
+ canvas.addEventListener('touchstart',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+ canvas.addEventListener('touchmove',e=>{if(e.cancelable)e.preventDefault()},{passive:false});
+ canvas.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;if(begin(e.pointerId,e.clientX,e.clientY)){if(e.cancelable)e.preventDefault();try{canvas.setPointerCapture(e.pointerId)}catch(_){}}});
  canvas.addEventListener('pointermove',e=>move(e.pointerId,e.clientX,e.clientY));
  canvas.addEventListener('pointerup',e=>end(e.pointerId,e.clientX,e.clientY));
  canvas.addEventListener('pointercancel',e=>end(e.pointerId,e.clientX,e.clientY,true));canvas.addEventListener('lostpointercapture',e=>end(e.pointerId,e.clientX,e.clientY,true));
