@@ -44,3 +44,6 @@ html:has(#lumianBodyDialog[open]),body:has(#lumianBodyDialog[open]){overflow:hid
 
 /* Keep reset-view action in the fixed dialog header, outside scrolling model. */
 #lumianBodyDialog header #lbFit{position:static;inset:auto;z-index:auto;margin-right:auto;min-height:44px;background:transparent}#lumianBodyDialog header{flex-shrink:0}#lumianBodyDialog .lb-scroll{flex:1;min-height:0}
+
+/* Separate the fixed model from the independently scrolling details. */
+#lumianBodyDialog>.lb-stage{flex:0 0 auto;margin:6px 8px 0;touch-action:none;overscroll-behavior:none}#lumianBodyDialog>.lb-scroll{flex:1 1 0;min-height:0;overflow-y:auto;overflow-anchor:none;touch-action:pan-y}#lumianBodyDialog{overflow:hidden;overscroll-behavior:none}#lumianBodyDialog header #lbFit{display:block!important;visibility:visible!important}#lbCanvas{height:clamp(180px,55dvh,650px)}@media(max-height:450px){#lbCanvas{height:38dvh}}
