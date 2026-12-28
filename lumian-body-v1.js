@@ -1,6 +1,7 @@
 (() => {
 'use strict';
 const groups=[
+ ['얼굴',/^Face$/,0],
  ['어깨·목 주변',/^(Deltoid_|Trapezius_Upper)/,8],
  ['등',/^(Latissimus_|Trapezius_(Middle|Lower)|Erector_)/,8],
  ['가슴·옆구리',/^(Pectoralis_|Serratus_|External_Oblique)/,7],
@@ -14,6 +15,7 @@ const labelMap={Adductors:'허벅지 안쪽',Biceps_Femoris:'허벅지 뒤쪽',B
 // Korean anatomical names and plain-language normal movement, based on OpenStax Anatomy & Physiology 2e, chapter 11.
 // The mesh subdivides some single muscles for visualization; these are not separate muscles.
 const info={
+ F:['얼굴 전체','얼굴 피부와 윤곽을 관리하는 부위입니다. 피부 고민에 맞는 페이셜 케어를 선택할 수 있습니다.'],
  Adductors:['모음근군(내전근군)','허벅지 안쪽의 여러 근육으로, 다리를 몸의 중앙 쪽으로 모으고 골반을 안정시키는 데 관여합니다.'],
  Biceps_Femoris:['넙다리두갈래근(대퇴이두근)','허벅지 뒤쪽의 햄스트링을 이루며 무릎을 굽히는 데 쓰입니다. 긴갈래는 엉덩관절을 펴는 데도 관여합니다.'],
  Biceps_Long:['위팔두갈래근 긴갈래(상완이두근 장두)','위팔 앞쪽에 있으며 팔꿈치를 굽히고 손바닥을 위로 돌리는 데 관여합니다.'],
@@ -49,7 +51,7 @@ const info={
 };
 
 // Available without WebGL or a successfully downloaded model.
-const fallbackNames=Object.keys(labelMap).flatMap(n=>[n+'_L',n+'_R']);
+const fallbackNames=['Face',...Object.keys(labelMap).flatMap(n=>[n+'_L',n+'_R'])];
 const byId=id=>document.getElementById(id);
 const d=byId('lumianBodyDialog'),status=byId('lbStatus');let canvas=byId('lbCanvas'),observer=null;
 if(!d||!canvas||!status)return;
@@ -67,18 +69,18 @@ function cancelFocus(){if(focusFrame){cancelAnimationFrame(focusFrame);focusFram
 function fit(){cancelFocus();focus=[0,0,0];zoom=1;panX=panY=0}
 function coords(x,y){const r=canvas.getBoundingClientRect(),h=Math.max(r.height,1);return [(x-r.left-r.width/2)*2/h,(r.top+r.height/2-y)*2/h]}
 function adjustZoom(target,from=[0,0],to=from){cancelFocus();const next=clamp(target,1,5),ratio=next/zoom;panX=clamp(to[0]+(panX-from[0])*ratio,-next*2,next*2);panY=clamp(to[1]+(panY-from[1])*ratio,-next*2,next*2);zoom=next;if(zoom<=1.001)fit();schedule()}
-function muscleName(n){const k=n.slice(0,-2);return (n.endsWith('_L')?'왼쪽 ':'오른쪽 ')+(info[k]?.[0]||labelMap[k]||k)}
+function muscleName(n){if(n==='Face')return '얼굴 전체';const k=n.slice(0,-2);return (n.endsWith('_L')?'왼쪽 ':'오른쪽 ')+(info[k]?.[0]||labelMap[k]||k)}
 function meshData(model){
  if(meshCache)return meshCache;const v=new DataView(model.data.buffer,model.data.byteOffset,model.data.byteLength),s=model.meta.scale/32767;
- meshCache=model.meta.parts.map((p,id)=>{const positions=new Float32Array(p.vertices*3),normals=new Float32Array(p.vertices*3),idx=new Uint16Array(p.count),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.vertices;i++){const offset=p.vertexOffset+i*10;for(let k=0;k<3;k++){const value=v.getInt16(offset+k*2,true)*s;positions[i*3+k]=value;normals[i*3+k]=v.getInt8(offset+6+k)/127;lo[k]=Math.min(lo[k],value);hi[k]=Math.max(hi[k],value)}}for(let i=0;i<p.count;i++)idx[i]=v.getUint16(p.indexOffset+i*2,true);return {name:p.name,id:id+1,positions,normals,idx,center:lo.map((n,k)=>(n+hi[k])/2),span:Math.max(...lo.map((n,k)=>hi[k]-n)),screen:new Float32Array(p.vertices*4)}});
+ meshCache=model.meta.parts.map((p,id)=>{const positions=new Float32Array(p.vertices*3),normals=new Float32Array(p.vertices*3),idx=new Uint16Array(p.count),lo=[Infinity,Infinity,Infinity],hi=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.vertices;i++){const offset=p.vertexOffset+i*10;for(let k=0;k<3;k++){const value=v.getInt16(offset+k*2,true)*s;positions[i*3+k]=value;normals[i*3+k]=v.getInt8(offset+6+k)/127;lo[k]=Math.min(lo[k],value);hi[k]=Math.max(hi[k],value)}}for(let i=0;i<p.count;i++)idx[i]=v.getUint16(p.indexOffset+i*2,true);if(p.name==='Face'){lo.fill(Infinity);hi.fill(-Infinity);for(const j of idx)for(let k=0;k<3;k++){const x=positions[j*3+k];lo[k]=Math.min(lo[k],x);hi[k]=Math.max(hi[k],x)}}return {name:p.name,id:id+1,positions,normals,idx,center:lo.map((n,k)=>(n+hi[k])/2),span:Math.max(...lo.map((n,k)=>hi[k]-n)),screen:new Float32Array(p.vertices*4)}});
  return meshCache;
 }
 function focusOn(n){if(!geometry||!renderer)return;const m=meshData(geometry).find(p=>p.name===n);if(!m)return;cancelFocus();const start=focus.slice(),z=zoom,px=panX,py=panY,target=clamp(.88/Math.max(m.span,.2),2.1,3.5);let t0=null;function step(t){if(!d.open){focusFrame=0;return}if(t0===null)t0=t;const p=Math.min(1,(t-t0)/480),e=1-Math.pow(1-p,3);focus=start.map((v,i)=>v+(m.center[i]-v)*e);zoom=z+(target-z)*e;panX=px*(1-e);panY=py*(1-e);schedule();focusFrame=p<1?requestAnimationFrame(step):0}if(window.matchMedia?.('(prefers-reduced-motion: reduce)').matches){focus=m.center.slice();zoom=target;panX=panY=0;schedule()}else focusFrame=requestAnimationFrame(step)}
 function showInfo(){const panel=byId('lbMuscleInfo'),all=byId('lbAllMuscles'),list=byId('lbInfoList');if(!selection.size){panel.hidden=true;all.hidden=true;return}
- if(!active||!selection.has(active))active=[...selection].at(-1);const k=active.slice(0,-2);byId('lbInfoName').textContent=muscleName(active);byId('lbInfoArea').textContent=label(active);byId('lbInfoDescription').textContent=info[k]?.[1]||'이 모형에서 표시하는 관리 부위입니다.';panel.hidden=false;all.hidden=selection.size<2;list.replaceChildren();for(const n of selection){const item=document.createElement('div'),title=document.createElement('button'),desc=document.createElement('p');title.type='button';title.textContent=muscleName(n);title.addEventListener('click',()=>{active=n;focusOn(n);showInfo()});desc.textContent=info[n.slice(0,-2)]?.[1]||'관리 부위 안내';item.append(title,desc);list.append(item)}
+ if(!active||!selection.has(active))active=[...selection].at(-1);const k=active==='Face'?'F':active.slice(0,-2);byId('lbInfoName').textContent=muscleName(active);byId('lbInfoArea').textContent=label(active);byId('lbInfoDescription').textContent=info[k]?.[1]||'이 모형에서 표시하는 관리 부위입니다.';panel.hidden=false;all.hidden=selection.size<2;list.replaceChildren();for(const n of selection){const item=document.createElement('div'),title=document.createElement('button'),desc=document.createElement('p');title.type='button';title.textContent=muscleName(n);title.addEventListener('click',()=>{active=n;focusOn(n);showInfo()});desc.textContent=info[n==='Face'?'F':n.slice(0,-2)]?.[1]||'관리 부위 안내';item.append(title,desc);list.append(item)}
 }
 
-function label(n){const k=n.slice(0,-2);return (n.endsWith('_L')?'왼쪽 ':'오른쪽 ')+(labelMap[k]||k)}
+function label(n){if(n==='Face')return '얼굴';const k=n.slice(0,-2);return (n.endsWith('_L')?'왼쪽 ':'오른쪽 ')+(labelMap[k]||k)}
 function groupNames(g){return names.filter(n=>g[1].test(n))}
 function sync(){
  byId('lbCount').textContent=selection.size?'선택한 근육 '+selection.size+'곳':'선택한 부위 없음';
@@ -92,7 +94,7 @@ function sync(){
 }
 function toggle(n){if(!n||n==='Ceramic'||!names.includes(n))return;if(selection.has(n)){selection.delete(n);if(active===n)active=null}else{selection.add(n);active=n;focusOn(n)}if(!selection.size)fit();sync()}
 function schedule(){if(!renderer||!d.open||frameId)return;frameId=requestAnimationFrame(()=>{frameId=0;if(d.open)renderer.draw(false)})}
-function programIds(){const ids=new Set(groups.filter(g=>[...selection].some(n=>g[1].test(n))).map(g=>g[2]));if(ids.size>1)ids.add(11);return [...ids].sort((a,b)=>a-b)}
+function programIds(){const ids=new Set(groups.filter(g=>[...selection].some(n=>g[1].test(n))).map(g=>g[2]));if([...ids].filter(i=>i>=6).length>1)ids.add(11);if(selection.has('Face'))for(let i=0;i<6;i++)ids.add(i);return [...ids].sort((a,b)=>a-b)}
 function recommend(){const ids=programIds();if(!ids.length)return;if(typeof window.openCareFinderFromBody!=='function'){status.hidden=false;status.textContent='추천 화면을 열 수 없습니다. 기존 케어 찾기를 이용해 주세요.';return}d.close();window.openCareFinderFromBody(ids)}
 function parse(buffer){
  if(buffer.byteLength<8)throw Error('invalid model');const len=new DataView(buffer).getUint32(0,true),start=4+len;
@@ -100,7 +102,7 @@ function parse(buffer){
  const meta=JSON.parse(new TextDecoder().decode(new Uint8Array(buffer,4,len)));
  if(meta.version!==1||!Array.isArray(meta.parts)||!Number.isFinite(meta.scale))throw Error('invalid model version');
  for(const p of meta.parts){if(typeof p.name!=='string'||![p.vertexOffset,p.indexOffset,p.count,p.vertices].every(Number.isSafeInteger)||p.vertexOffset<0||p.indexOffset<0||p.count<0||p.vertices<0||p.vertexOffset%2||p.indexOffset%2||p.vertexOffset+10*p.vertices>buffer.byteLength-start||p.indexOffset+2*p.count>buffer.byteLength-start)throw Error('invalid mesh')}
- return {meta,data:new Uint8Array(buffer,start)}
+ const data=new Uint8Array(buffer,start),v=new DataView(buffer,start);const base=meta.parts.find(p=>p.name==='Ceramic');if(base){let lo=Infinity,hi=-Infinity;for(let i=0;i<base.vertices;i++){const y=v.getInt16(base.vertexOffset+i*10+2,true);lo=Math.min(lo,y);hi=Math.max(hi,y)}const cut=hi-(hi-lo)*.13,head=[],rest=[];for(let i=0;i<base.count;i+=3){const tri=[0,1,2].map(k=>v.getUint16(base.indexOffset+2*(i+k),true));const y=tri.reduce((s,j)=>s+v.getInt16(base.vertexOffset+j*10+2,true),0)/3;(y>=cut?head:rest).push(...tri)}if(head.length&&rest.length){const offset=base.indexOffset;rest.concat(head).forEach((j,i)=>v.setUint16(offset+2*i,j,true));meta.parts.push({...base,name:'Face',indexOffset:offset+2*rest.length,count:head.length});base.count=rest.length}}return {meta,data}
 }
 function makeRenderer(model){
  const gl=canvas.getContext('webgl',{alpha:true,antialias:true,depth:true,preserveDrawingBuffer:false});if(!gl)throw Error('WebGL unavailable');
