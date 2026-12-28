@@ -164,10 +164,10 @@ function make2DRenderer(model){
  return {draw,pickAt,dispose(){out=depth=ids=null;lastKey=''}};
 }
 async function load(){if(renderer||loading)return loading;status.hidden=false;status.textContent='3D 모델 불러오는 중…';loading=(async()=>{try{if(!geometry){abort=new AbortController();const timer=setTimeout(()=>abort?.abort(),18000);try{const r=await fetch('./lumian-body-v1.bin',{signal:abort.signal});if(!r.ok)throw Error('model unavailable');geometry=parse(await r.arrayBuffer())}finally{clearTimeout(timer);abort=null}}if(!d.open)return;try{renderer=makeRenderer(geometry);canvas.hidden=false;renderer.draw(false)}catch(e){renderer?.dispose();renderer=null;console.info('Lumian 3D: alternate renderer:',e.message);status.textContent='3D 모델 준비 중…';renderer=make2DRenderer(geometry)}if(!d.open){renderer?.dispose();renderer=null;return}names=geometry.meta.parts.map(p=>p.name).filter(n=>n!=='Ceramic');selection=new Set([...selection].filter(n=>names.includes(n)));status.hidden=true;canvas.hidden=false;renderer.draw(false);sync()}catch(e){if(!d.open)return;renderer?.dispose();renderer=null;canvas.hidden=true;status.hidden=false;status.textContent='3D 표시를 사용할 수 없습니다. 아래 목록에서 부위를 선택해 주세요.';byId('lbRegionDetails').open=true;console.warn('Lumian 3D:',e.message)}finally{loading=null}})();return loading}
-window.openLumianBody=()=>{if(!d.open)d.showModal();sync();if(renderer)schedule();else load()};
+window.openLumianBody=()=>{if(!d.open){d.showModal();d.querySelector('.lb-scroll').scrollTop=0;}sync();if(renderer)schedule();else load()};
 const view=(a)=>{orientation=axis(0,1,0,a);fit();sync()};
-byId('lbFit').onclick=()=>{fit();sync()};
-byId('lbReset').onclick=()=>{selection.clear();active=null;view(0)};
+byId('lbFit').onclick=()=>{stop();fit();d.querySelector('.lb-scroll').scrollTop=0;sync()};
+byId('lbReset').onclick=()=>{stop();selection.clear();active=null;d.querySelector('.lb-scroll').scrollTop=0;view(0)};
 byId('lbRecommend').onclick=recommend;
 function measure(){const [a,b]=[...points.values()];if(!a||!b)return null;return {dist:Math.max(8,Math.hypot(a.x-b.x,a.y-b.y)),center:coords((a.x+b.x)/2,(a.y+b.y)/2)}}
 function begin(id,x,y){
