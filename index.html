@@ -1128,20 +1128,21 @@ form.addEventListener('submit',async e=>{e.preventDefault();const button=form.qu
     <p style="color:#bac8be;font-size:11px;line-height:1.5;margin:12px 2px 0">다른 기기에서 예약한 경우 매장에 문의해 주세요.</p>
   </div>
   <footer class="visit-footer"><button type="button" class="visit-cta" onclick="this.closest('dialog').close();openBookingModal()"><svg aria-hidden="true" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4M17 3v4M3 10h18m5 5 3 3 5-5"/></svg>실시간 예약하기</button></footer>
-</dialog><script src="./customer-care-tools.js?v=20261207-shortlist"></script><link rel="stylesheet" href="./lumian-body-v1.css?v=2">
+</dialog><script src="./customer-care-tools.js?v=20261207-shortlist"></script><link rel="stylesheet" href="./lumian-body-v1.css?v=3">
 <dialog id="lumianBodyDialog" aria-labelledby="lbTitle">
 <header><h2 id="lbTitle">3D 내 몸 부위 선택</h2><button type="button" onclick="this.closest('dialog').close()" aria-label="닫기">닫기 ×</button></header>
 <div class="lb-scroll">
-<p class="lb-hint">손가락으로 돌리고, 관리할 근육을 눌러 주세요. 여러 부위를 선택할 수 있어요.</p>
-<div class="lb-stage"><canvas id="lbCanvas" aria-label="3D 인체 모델, 드래그하여 회전하고 근육을 선택하세요" tabindex="0"></canvas><p id="lbStatus" class="lb-status" role="status" hidden></p>
+<p class="lb-hint">한 손가락으로 자유 회전 · 두 손가락으로 확대·축소<br>근육을 누르면 확대되고 이름과 설명이 표시됩니다.</p>
+<div class="lb-stage"><canvas id="lbCanvas" aria-label="3D 인체 모델, 한 손가락으로 자유 회전하고 두 손가락으로 확대·축소" tabindex="0"></canvas><p id="lbStatus" class="lb-status" role="status" hidden></p><button id="lbFit" type="button" aria-label="전체 모델 보기">전체 보기</button>
 <div class="lb-controls"><button id="lbTurnLeft" type="button" aria-label="왼쪽 회전">↺</button><button id="lbFront" type="button">앞면</button><button id="lbBack" type="button">뒷면</button><button id="lbTurnRight" type="button" aria-label="오른쪽 회전">↻</button><button id="lbZoomOut" type="button" aria-label="축소">−</button><button id="lbZoomIn" type="button" aria-label="확대">＋</button></div></div>
-<div class="lb-selected-bar"><span id="lbCount" role="status" aria-live="polite"></span><button type="button" id="lbReset" class="lb-reset">초기화</button></div><div id="lbSelected" class="lb-selected"></div>
+<section id="lbMuscleInfo" class="lb-muscle-info" aria-live="polite" hidden><div id="lbInfoArea" class="lb-info-area"></div><h3 id="lbInfoName"></h3><p id="lbInfoDescription"></p></section>
+<div class="lb-selected-bar"><span id="lbCount" role="status" aria-live="polite"></span><button type="button" id="lbReset" class="lb-reset">초기화</button></div><div id="lbSelected" class="lb-selected"></div><details id="lbAllMuscles" hidden><summary>선택한 근육 설명 모두 보기</summary><div id="lbInfoList" class="lb-info-list"></div></details>
 <details id="lbRegionDetails"><summary>목록에서 부위 선택하기</summary><div class="lb-regions" id="lbRegions"></div></details>
-<p class="lb-note">미용 관리 부위 안내용 모형입니다. 의학적 진단·치료에 사용하지 않습니다. 모형 제작: 신이준 (JOON).</p>
+<p class="lb-note">미용 관리 부위 안내용 모형입니다. 의학적 진단·치료에 사용하지 않습니다. 모형 제작: 신이준 (JOON). 근육 설명 참고: <a href="https://openstax.org/books/anatomy-and-physiology-2e/pages/11-chapter-review" target="_blank" rel="noopener noreferrer">OpenStax 해부생리학</a>.</p>
 </div>
 <div class="lb-actions"><button type="button" id="lbRecommend" disabled>선택 부위에 맞는 케어 보기</button></div>
 </dialog>
-<script src="./lumian-body-v1.js?v=2" defer></script>
+<script src="./lumian-body-v1.js?v=3" defer></script>
 </body>
 </html>
 

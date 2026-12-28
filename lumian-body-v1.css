@@ -21,3 +21,16 @@
 #lbRecommend{flex:1;background:#cfb583;color:#10271e;border:0;border-radius:10px;font-weight:700;padding:9px;font-size:14px}
 #lbRecommend:disabled{opacity:.45;cursor:default}.lb-note{font-size:11px;line-height:1.55;color:#b5c6bb;margin:10px 0 0}.lb-entry{margin-top:9px!important}
 #lbCanvas[hidden]{display:none}#lbStatus[hidden]{display:none}.lb-stage:has(#lbCanvas[hidden]) .lb-status{position:static;padding:16px 12px;margin:0}
+/* v3: rotate and pinch the actual mesh on both renderers. */
+#lbCanvas{height:clamp(255px,43vh,430px);height:clamp(255px,43dvh,430px);user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#lbFit{position:absolute;right:8px;top:8px;z-index:1;background:#142b21e8;color:#f2dfb4;border:1px solid #cfb58366;border-radius:9px;padding:7px 10px;font-size:12px;min-height:40px}
+.lb-stage:has(#lbCanvas[hidden]) #lbFit{display:none}
+.lb-muscle-info{margin-top:10px;padding:11px 13px;background:#1e392b;border:1px solid #cfb58355;border-radius:12px}
+.lb-info-area{font-size:11px;color:#d6b787;margin-bottom:3px}
+.lb-muscle-info h3{margin:0 0 5px;font-size:15px;font-weight:700;color:#ffe8ae;line-height:1.35}
+.lb-muscle-info p,.lb-info-list p{margin:0;font-size:13px;line-height:1.55;color:#e1e9e0}
+.lb-info-list>div{padding:8px 0;border-top:1px solid #cfb58333}
+.lb-info-list button{color:#ffe8ae;background:transparent;border:0;padding:4px 0;text-align:left;min-height:36px;font-weight:700;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#lbMuscleInfo[hidden],#lbAllMuscles[hidden]{display:none}
+.lb-note a{color:#d6b787;text-decoration:underline}
+@media(max-width:480px){#lumianBodyDialog header{padding:9px 12px}.lb-hint{font-size:12px;margin-bottom:6px}#lumianBodyDialog .lb-scroll{padding:9px 11px 14px}#lbCanvas{height:clamp(240px,38vh,390px);height:clamp(240px,38dvh,390px)}.lb-controls{gap:4px;padding:5px}.lb-controls button{padding:5px}.lb-muscle-info{padding:9px 11px}}
