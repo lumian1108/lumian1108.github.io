@@ -34,3 +34,8 @@
 #lbMuscleInfo[hidden],#lbAllMuscles[hidden]{display:none}
 .lb-note a{color:#d6b787;text-decoration:underline}
 @media(max-width:480px){#lumianBodyDialog header{padding:9px 12px}.lb-hint{font-size:12px;margin-bottom:6px}#lumianBodyDialog .lb-scroll{padding:9px 11px 14px}#lbCanvas{height:clamp(240px,38vh,390px);height:clamp(240px,38dvh,390px)}.lb-controls{gap:4px;padding:5px}.lb-controls button{padding:5px}.lb-muscle-info{padding:9px 11px}}
+
+/* Keep model gestures independent of page scrolling. */
+#lumianBodyDialog .lb-controls{display:none!important}
+#lumianBodyDialog .lb-stage,#lumianBodyDialog #lbCanvas{touch-action:none;overscroll-behavior:none;-webkit-user-select:none;user-select:none}
+html:has(#lumianBodyDialog[open]),body:has(#lumianBodyDialog[open]){overflow:hidden;overscroll-behavior:none}
